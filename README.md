@@ -70,6 +70,52 @@ each can sit beside its printed counterpart. Every curve is computed by
 the modules. None is copied from a printed plot. Each caption carries
 its conditions, their source, and the module that produced the curves.
 
+**What the junction measures.** Caughey and Thomas mobility against
+doping, the fit behind ICF figure 7.15, and the drive-in profile it
+turns into a sheet resistance of 867 ohm/sq against the printed 900.
+
+![Electrical readout](figures/fig12_electrical_readout.png)
+
+**Where the printed tables run out.** Below 10 keV every table here
+stops, and extrapolating one misses the measured runs by up to 95
+percent. On the right, the only estimated quantity in the project
+against the two runs that measured it.
+
+![Local TRIM runs](figures/fig11_trim_measurements.png)
+
+**Dopant crossing into a growing oxide.** Phosphorus piles up at the
+advancing interface while boron is drawn in and depletes, from one
+solver and the eq 7.50 coefficients alone.
+
+![Interface segregation](figures/fig13_segregation.png)
+
+**Four species at one energy.** Heavier ions stop shallower, with every
+moment from Table 8.1.
+
+![Implant profiles](figures/fig01_implant_profiles.png)
+
+<details>
+<summary>All fourteen figures</summary>
+
+| File | Content |
+|---|---|
+| `fig01_implant_profiles.png` | B, P, As, Sb at 100 keV from Table 8.1 |
+| `fig02_pearson_plane.png` | Ashworth classification plane with the four anchors |
+| `fig03_pearson_anchors.png` | Each anchor built as its own Pearson type |
+| `fig04_masking.png` | Gate masking, both transmitted doses |
+| `fig05_predep_drivein.png` | Predeposition and drive-in |
+| `fig06_diffusivities.png` | Arrhenius fan, six species |
+| `fig07_extrinsic.png` | Field enhancement and concentration-dependent D |
+| `fig08_ted_closed_forms.png` | Supersaturation and TED duration against temperature |
+| `fig09_ted_inversion.png` | The TED temperature inversion |
+| `fig10_three_moment_paths.png` | Joined half-Gaussian and Edgeworth, and where each stops |
+| `fig11_trim_measurements.png` | Low-energy band and the measured kurtoses |
+| `fig12_electrical_readout.png` | Mobility, sheet resistance and junction depth |
+| `fig13_segregation.png` | Interface pile-up, depletion, and the h sweep |
+| `fig14_damage.png` | Amorphization threshold and the stopping time |
+
+</details>
+
 Four figures have no printed counterpart: the Pearson classification
 plane, showing where the four anchor implants fall and which type each
 builds as; the comparison of the two three-moment constructions, which
