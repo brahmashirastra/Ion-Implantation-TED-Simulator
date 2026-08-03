@@ -1,0 +1,9 @@
+numpy>=2.0
+
+# scipy: imported only by the extrinsic.py self-test, as the reference
+# erfc for eq 7.26.
+scipy
+
+# matplotlib: imported only by figures.py. The thirteen physics
+# modules and their self-tests do not need it.
+matplotlib

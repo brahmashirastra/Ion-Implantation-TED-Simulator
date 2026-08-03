@@ -1,0 +1,616 @@
+# Provenance
+
+Traces every constant, equation and number in the repository to its
+source. Where the model needs a value that no source supplies, that is
+said here and no code uses it; the model falls back to something
+simpler instead.
+
+Unqualified equation, table, figure and section numbers cite Plummer
+and Griffin, *Integrated Circuit Fabrication: Science and Technology*
+(ICF), chapters 7 and 8.
+
+## Conventions
+
+| Convention | Basis |
+| --- | --- |
+| Boltzmann constant 8.617e-5 eV/K; kelvin as Celsius plus 273 | The book's own arithmetic: the Table 7.3 example writes k(1000 + 273). Computed values land about one percent under printed examples; self-tests allow 2.5 percent. |
+| Depth in um on grids; factor 1e-4 converts to cm at integrals and diffusion | Checked by dose round trips in every module that integrates. |
+| numpy 2.x required | The code uses np.trapezoid. scipy appears only in the extrinsic.py self-test, as the reference erfc for eq 7.26. |
+| Interpolation is log-log inside tabulated ranges; extrapolation refused | Keeps every returned value between printed table entries. |
+| Dose normalization differs by builder | gaussian_profile keeps the analytic eq 8.9 peak Q / (sqrt(2 pi) dRp), so a shallow profile's on-grid dose falls short of Q by whatever the surface truncates (about 3 percent for boron at 10 keV, where Rp is 1.9 straggles deep). Pearson and joined half-Gaussian builders normalize on the supplied grid instead. The eq 8.16 masking arithmetic requires the analytic peak, so the split stands rather than being unified. |
+
+## Sources
+
+1. Plummer and Griffin, ICF, chapters 7 and 8. Cited throughout by
+   equation, table, figure and section number, all of which are stable
+   across printings. Note for anyone cross-checking against the older
+   Silicon VLSI Technology printing of the same Fair-derived table:
+   the boron entries differ between editions, 0.05 and 0.95 at 3.5 eV
+   here against 0.037 and 0.72 at 3.46 eV there. This project follows
+   the edition above throughout.
+2. D. G. Ashworth, R. Oven and B. Mundin, "Representation of ion
+   implantation profiles by Pearson frequency distribution curves,"
+   Journal of Physics D: Applied Physics 23 (1990) 870-876. ICF
+   reference [8.7]. Every Ashworth entry below has been checked
+   against the paper, including eqs 3, 4, 8, 12, 15, 17 and 18, the
+   twelve-type classification criteria, and the figure 3 to 6
+   captions.
+3. J. F. Gibbons, W. S. Johnson and S. W. Mylroie, "Projected Range
+   Statistics," 2nd edition. The tabulation ICF figure 8.8 and the
+   Ryssel chapter both cite. Source of range, straggle and third
+   moment against energy for boron, phosphorus, arsenic and antimony
+   in silicon; of the joined half-Gaussian construction (section
+   4.3); of the universal kurtosis expression; and of the stated
+   table accuracy (section 4.2). Chapters 1 to 4
+   complete, plus the four silicon data sheets. Every Gibbons entry
+   below has been checked against them.
+4. H. Ryssel, chapter on implantation profile models, in H. Ryssel
+   and H. Glawischnig, eds., "Ion Implantation Techniques," Springer
+   Series in Electrophysics vol. 10 (1982), section 3, "Pearson
+   Distributions," eqs 5 to 12. Independent printing of the Pearson
+   IV closed form with the sign convention used here, the type IV
+   kurtosis floor (eq 10), and the universal kurtosis expression
+   (eq 11), which it attributes to Gibbons. Its moments come from
+   Gibbons.
+
+5. SRIM manual, Ziegler, Biersack and Ziegler, version 7 (2008).
+   SRIM: the Stopping and Range of Ions in Matter. TRIM, its Monte
+   Carlo component: the Transport of Ions in Matter. Range-moment
+   definitions matching eqs 8.10 to 8.13; straggling theory. Also the
+   source of the local range-table and Monte Carlo runs.
+6. Silvaco Athena user manual, eqs 3-178 to 3-193. Carried as a
+   third printing of the Pearson machinery; source of the ni(T) form
+   (eq 3-7) and exact charge neutrality (eq 3-6). Its tabulated
+   implant moments ship only as installation files and were not
+   available.
+7. Sze, Li and Ng, *Physics of Semiconductor Devices*, 4th edition,
+   section 1.4, eqs 25 and 26. Ledgered as context
+   for the ni functional form and the mass-action law. No code
+   consumes it.
+8. F. J. Morin and J. P. Maita, Physical Review 96 (1954) 28.
+   Constants for the ni(T) expression.
+9. D. M. Caughey and R. E. Thomas, "Carrier Mobilities in Silicon
+   Empirically Related to Doping and Field," Proceedings of the IEEE
+   55 (1967) 2192-2193. Eq 1 and Table I give the doping
+   dependence of electron and hole mobility; eqs 2 to 4 and Table II
+   give the field dependence. Both fitted to Irvin's composite
+   silicon resistivity curves, which makes this the model behind ICF
+   figure 7.15.
+
+10. J. C. Irvin, "Resistivity of Bulk Silicon and of Diffused Layers
+   in Silicon," Bell System Technical Journal 41 (1962) 387-410. Not
+   consulted here. Named because it is the data Caughey and Thomas fitted
+   and the source of ICF figure 7.15, so it stands behind the
+   mobility used here at one remove.
+11. D. A. Antoniadis and I. Moskowitz, "Diffusion of substitutional
+   impurities in silicon at short oxidation times," J. Appl. Phys. 53,
+   6788 (1982). One number is used here, the
+   interstitial-vacancy recombination lifetime of Table III, which sets
+   whether the vacancy population can respond during a transient.
+
+   Its fractional interstitialcy values are not used here. Table
+   III gives 0.30 for boron and 0.38 for phosphorus where ICF Table 7.4
+   gives 1.0 for both; arsenic and antimony broadly agree. ICF is the
+   later assessment and is this project's primary source, so f_I comes
+   from Table 7.4 throughout. The Deal-Grove oxidation project uses the
+   Antoniadis values instead, because there they are co-fitted with that
+   paper's supersaturation and the two cannot be separated. Each project
+   stays inside one source, and both say so.
+12. F. A. Trumbore, "Solid Solubilities of Impurity Elements in
+   Germanium and Silicon," Bell System Technical Journal 39 (1960)
+   205-233. It does not settle the solubility question. Its
+   numeric tables cover aluminium, gallium and antimony only. Its
+   solidus curves do plot solubility against temperature for boron,
+   phosphorus and arsenic, but the boron curve stops near 1150 C and
+   the arsenic near 1075, so neither reaches the 900 to 1050 C band
+   used here, and the phosphorus curve is printed as a lower limit.
+   Boron gets a stated bound, above 1e20 over 700 to 800 C, with a
+   footnote calling its own 1200 C point low by as much as a factor of
+   2 to 3. No code consumes it.
+
+## Primary and corroborating sources
+
+Primary: ICF chapters 3, 6 and 7 to 8; Ashworth; the Gibbons silicon
+and silicon dioxide data sheets with chapters 1 to 4; Caughey and
+Thomas; Antoniadis and Moskowitz; Sze appendix H; Trumbore.
+
+Ryssel and Athena are second printings of equations that also appear in
+Ashworth, so the physics stands on Ashworth and they corroborate it.
+Morin and Maita's constants are checked against the one ni value ICF
+prints, which they reproduce to 0.9 percent.
+
+Local SRIM and TRIM runs have no citation to give, so the conditions
+stand in for one: code version, ion count, layer, density, displacement
+energy and damage model appear with each run in range_tables.py.
+
+## Ledger by module
+
+### moments.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Rp, dRp, gamma, beta as the four moment integrals | Eqs 8.10 to 8.13 | Analytic Gaussian: Rp and dRp recovered, gamma 0, beta 3, dose exact |
+| Same definitions printed five times | ICF eqs 8.10 to 8.13; Ashworth eqs 5 to 7; Athena eqs 3-184 to 3-186; Ryssel eqs 8a to 9c; the SRIM manual | All five agree; the Gaussian round trip is exact |
+
+### profiles.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Gaussian profile with peak Q / (sqrt(2 pi) dRp) | Eq 8.9 with Dt = 0 | Dose conservation; moment round trip |
+| Pearson coefficients a, b0, b1, b2 | Ashworth eqs 3 and 4; printed again as Athena eqs 3-180 to 3-183 and Ryssel eq 7 | Moment round trip through moments.py |
+| Pearson IV closed form and exponents m, r, n | Ashworth eq 15 (see Deviations) | Round trip; rebuild of Ashworth figures 4 and 6 |
+| Type IV kurtosis floor | Four independent printings: Ashworth eq 15 conditions, Ashworth classification criteria, Athena eq 3-188, Ryssel eq 10 | All four agree to machine precision (test 3) |
+| Pearson type classification, types I to VI | Ashworth classification criteria | Anchors classify as the paper has them (range_tables.py test 7); beta walk selects I, III, VI, V, IV in order (test 3b) |
+| Type VII, gamma 0 with beta above 3 | Ashworth classification criteria, named in the abstract as one of the transition types suitable for implant profiles. Its density is Ashworth eq 18 | Setting b1 = 0 in eq 15 reduces it to eq 18 exactly, with the same m and with A_IV squared equal to the eq 18 A, so the type IV builder serves it without approximation. Round trip in test 4g |
+| Pearson coefficients verified against the printed page | Ashworth eqs 3 and 4, read directly | a, b0, b1, b2 and C match the implementation term for term |
+| Type I and VI auxiliary relations | Ashworth eq 12 with its m1, m2, A1, A2 definitions; eq 17 with q1, q2, A1, A2 | Both match the implementation term for term |
+| Four anchor implants | Ashworth figure captions 3 to 6, fitted-Pearson moments (not the initial-guess moments printed beside them) | Figures 3, 4 and 6 match the transcription to every printed digit. The figure 5 caption's final line is clipped at the page edge in the available scan; its visible fragments agree and its type label VI is legible |
+| Pearson density functions, types IV, I and VI | Ashworth eqs 15, 12 and 17 | Each round-trips its moments through moments.py (tests 4, 4b, 4c); all four anchors dispatch to their type (range_tables.py test 6) |
+| Joined half-Gaussian profile, three moments only | Gibbons section 4.3, eqs 4.3 to 4.6 and Table 4.2 | Reproduces all eleven Table 4.2 columns to better than 0.006; round-trips Rp, dRp and gamma across the skew range (test 4e) |
+| Edgeworth profile, three moments only | Gibbons section 4.3, eqs 4.7 to 4.11, with the kurtosis relation beta = 3 + (5/3) gamma^2 folded in as eq 4.10 prints it | Reproduces Gibbons Table 4.3 at 32 tabulated points across four skewnesses, worst error 0.005; reduces to exp(-x^2/2) exactly at gamma 0 (test 4i); round-trips range and dose across its usable range (test 4j) |
+| Usable range of the Edgeworth series, abs(gamma) <= 1.20 | Gibbons warns the truncated polynomial turns oscillatory once the skewness is large enough, but prints no limit | Measured, and it is the sharpest new number in the project. Two failures appear in order: a second maximum inside the profile between gamma 1.20 and 1.22, then a detached lobe near 1.76 carrying 6 percent of the area. The first binds, since an implant at one energy has one peak. Past it the construction also stops returning its own range, which test 4j asserts both ways |
+| Type III density | Ashworth eq 14, with A = b0/b1, q = -1/b1, p = -(1 + b0/b1^2) | Carried because b2 is exactly zero on the type III line, where the type IV exponent -1/(2 b2) diverges. The self-test asserts b2 = 0 there and round-trips the dedicated builder (test 4h) |
+| Bell-shaped region | Ashworth eq 9, C lambda < 0, solved into the explicit beta bound of eq 10 | Returns 1.8 at gamma 0, so the Gaussian qualifies and the lower half of type II does not (test 4k) |
+| Kurtosis relation beta = 3 + (5/3) gamma^2 | Gibbons section 4.3, adopted for the Edgeworth construction | Returns exactly 3 at gamma 0, which the eq 11 fit cannot (test 4f) |
+| Types II and V fall back to Gaussian | Scope limit. Ashworth prints both densities, eqs 13 and 16, but no implant selects either: type II is symmetric with beta below 3 and type V is the single line at the type IV floor | The fallback names the type it declined to build |
+
+### range_tables.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Rp and dRp for B, P, As, Sb, 10 to 200 keV, in nm | Table 8.1, transcribed verbatim | Spot checks against printed entries; worked examples in masking.py and damage.py land on their printed answers through these values |
+| Rp, dRp and gamma against energy, B, P, As, Sb in silicon, 10 to 1000 keV | Gibbons silicon data sheets, transcribed; each page's electronic stopping treatment named in GIBBONS_STOPPING | Checked for all four species; spot checks, monotonicity and skew-sign physics per species (test 9); cross-source disagreement measured rather than hidden (test 10) |
+| Three-moment profile coverage, 117 of 124 tabulated entries | Joined half-Gaussian to abs(gamma) = 1, Edgeworth from there to 1.20 | Test 17 counts both and names the seven neither reaches |
+| Kurtosis from skewness, beta = 2.8 + 2.4 gamma^2 | Gibbons universal expression, printed as Ryssel eq 11 | Gibbons and Ashworth select the same Pearson type for the boron 40 keV anchor by independent routes (test 11); measured high against both TRIM kurtoses, boron 40 keV by 7.7 percent and arsenic 2 keV by 5.7 (test 13); consequence bounded at under 6 percent on junction depth, though it does flip the Pearson type selected for the arsenic run (test 13b) |
+| Stated accuracy of the Gibbons tables | Gibbons section 4.2: about 10 percent on ranges, 20 percent on standard deviations, last printed digit not significant | Sets the bar for reading the cross-source disagreement in test 10 |
+| Stated accuracy of the third moment, plus or minus 15 to 20 percent | Gibbons section 3.2, with the column titled "Third Moment Ratio Estimate" for exactly this reason: the third moment depends most sensitively on the interaction potential and is the least accurate computed quantity | The error bar that belongs on every gamma taken from GIBBONS_LSS |
+| Antimony singled out for third-moment truncation error | Gibbons section 3.2 and Table 3.1: at series order s = 2 the third-moment ratio error reaches 27 percent for Sb in Si, against 2 percent for B and 8 percent for P | The species Gibbons handles worst is the species where Table 8.1 disagrees most, which is a correlation rather than a demonstration |
+| Rp and dRp in silicon dioxide, B, P, As, Sb, 10 to 200 keV | Gibbons silicon dioxide data sheets, transcribed | Two moments only: the sheets print a third, but not legibly enough at the resolution available to take three decimals, and a screen-oxide calculation needs range and straggle rather than shape. Guarded by monotonicity and by the smoothness of Rp(SiO2)/Rp(Si) against energy, which a wrong digit would break (test 18). Arsenic keeps a residual 1.5 percent oscillation below 60 keV that no exclusion removes; it alternates rather than jumping, so it reads as rounding in a three-figure printed value, and section 4.2 says the last digit is not significant |
+| Silicon dioxide atomic density, 0.7989e23 cm^-3 | Data sheet headers: 0.2663e23 silicon plus 0.5326e23 oxygen. Section 4.1 notes quartz density is assumed | Against 0.4995e23 for silicon |
+| The oxide tables are independent rather than scaled | Gibbons "Useful Relations": the density scaling holds only between substrates of the same average atomic number. Silicon is 14, the dioxide 10 | Asserted in test 18, so nobody later tries to derive one table from the other |
+| Boron uses a different stopping treatment in the two targets | The silicon sheet names Eisen cross sections with Northcliffe constant 0.252e4; the dioxide sheet names Lindhard, Scharff and Schiott with 0.286e4. The other three species use Lindhard, Scharff and Schiott in both | Noted because boron is the one species whose range comes out slightly longer in oxide than in silicon, and the stopping model may contribute to that alongside the physics |
+| Four complete four-moment implant sets | Ashworth figure captions (figures 3 to 6) | The only fully specified Pearson anchors; cross-source variance against Table 8.1 about 11 percent on boron 40 keV range (test 5) |
+| Four measured moments, boron 40 keV in silicon | Local SRIM-2013 TRIM run, 50000 ions, conditions given in range_tables.py | Convergence checked mid-run; eq 11 tested against the measured kurtosis (test 13) |
+| Four measured moments, arsenic 2 keV in silicon | Local SRIM-2008 TRIM run, 10000 ions | Second point on eq 11 (test 13). Uncertainty is counting statistics, about 0.05 on kurtosis at this ion count, and eq 11 misses by four of those. The 5000 A layer does not degrade it; test 21 shows the moments are accumulated rather than binned |
+| Low-energy moments are accumulated rather than binned | The runs themselves | A 5000 A layer over 100 depth bins floors a histogram standard deviation near 14 A, and arsenic at 1 keV reports 11 A, so the moments cannot be coming from the histogram. All six low-energy series hold power laws in energy to 3.2 percent with no degradation at the shallow end (test 21). Worth saying because the SRIM manual is a scanned document here with no searchable text, so this had to be established from the data |
+| Rp and dRp from 0.5 to 10 keV, all three species | Thirteen local SRIM-2008 TRIM runs, 10000 ions each, conditions in range_tables.py | Extends below every printed table here. Extrapolating Table 8.1 into the band misses these by up to 95 percent, which is the argument for measuring it (test 19). Species ordering holds inside the band, and each series lies on a smooth range-energy curve to 1.2 percent (test 21) |
+| Backscattered fraction against energy and species | The same thirteen runs | Not used by any model. Included because it contradicts the no-flux surface every solver here assumes: boron loses 8.3 percent of incident dose at 500 eV, falling smoothly to 2.8 percent at 10 keV, phosphorus under 1 percent, arsenic none |
+| Table 8.1 is weakest at its own bottom row | Five overlap points where a local run sits on a tabulated energy | Table 8.1 averages 19.5 percent range error against measurement at 10 keV and 2.5 percent above it, with the sign changing between species at the floor. The SRIM range tables track the Monte Carlo to 5.1 percent everywhere and Gibbons runs low at every point (test 23). This is why the low-energy band is measured rather than extrapolated, and a reason to treat the 10 keV entries with caution even where they are used directly |
+| Table 8.1 sits nearer modern stopping than Gibbons on range | Local SRIM 2013 range tables, B, P, As in silicon | Holds for both species with all three sources; straggle splits by species, attributed to the analytic SRIM straggle by the arsenic Monte Carlo run (tests 12 and 20) |
+| Arsenic straggle anomaly, resolved | Local SRIM-2008 TRIM run, arsenic 100 keV, 25000 ions | Table 8.1 lands within 4.4 percent of the measurement while the SRIM range table and Gibbons both fall 17 percent short, identifying the analytic straggle as the outlier (test 20) |
+
+### diffusivity.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Arrhenius form | Eq 7.46 | Table 7.3 example |
+| N-type and P-type effective D; intrinsic limit | Eqs 7.43 and 7.44; eq 7.45 | Reduction to the component sum at ratio 1 |
+| Component prefactors and activation energies | Table 7.3, transcribed verbatim | All six species and all eight rows match. Printed pair 2.67e-16 + 1.17e-15 = 1.43e-15; extrinsic 1.66e-14 |
+| Kelvin convention, Celsius plus 273 | The Table 7.3 example writes the exponent denominator literally as k(1000 + 273) | Confirmed in the source, so the one percent offset this project carries is the book's own arithmetic |
+| Single-Arrhenius intrinsic fits | Table 7.2, transcribed verbatim | All six species match. The book's own 7.2 against 7.3 cross-check, 3.4 percent |
+| ni = 7.14e18 cm-3 at 1000 C | Tables 7.2 and 7.3 | The single sourced ni value |
+| Carrier ratio, max(C, ni) / ni | Table 7.3 example arithmetic | Ratio 14.0 for 1e20 doping |
+| ni(T) functional form | Athena eq 3-7, parameters named in the MATERIAL statement, section 6.35 | Constants from Morin and Maita fit the same form; reproduces 7.14e18 at 1000 C to 0.9 percent (test 8). Extrapolation, see below |
+| Exact charge neutrality | Athena eq 3-6 | Limits verified in both directions; the Table 7.3 example lands inside its own tolerance under exact neutrality (tests 9 and 10) |
+
+### solver.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Explicit update at every interior node | Eqs 7.35 to 7.37 | Eq 8.9 spreading law, dRp squared plus 2 D t |
+| Stability limit r = D dt / dx2 at or below one half | Eq 7.38 | Deliberate blow-up at r = 0.55; bounded at 0.50 |
+| Mirror no-flux boundaries | Construction, documented | Exact trapezoid dose conservation |
+
+### ted.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Cluster reaction and rate constants | Eqs 8.36 to 8.40 | Structure of eqs 8.43 and 8.47 |
+| Steady-state supersaturation | Eq 8.43 | Printed prefactor 1.22e-2, net exponent +1.19 eV; figure 8.38 readings |
+| Equilibrium interstitials, C = 33e22 exp(-2.96 / kT) | Eq 8.44 with section 8.9 example values | Eq 8.48 identity within printed-constant rounding |
+| TED duration tau | Eqs 8.46 and 8.47 | Printed prefactor 3.08e-15, exponent 3.57 eV; figure 8.40 readings; dose linearity, key point 8 |
+| Total TED motion | Eq 8.48 | Temperature anomaly: 8.5 times more motion at 800 C than 1000 C |
+| E_b = 1.77 eV | section 8.9, the book's fit to the figure 8.37 decay data | Carried as printed |
+| a = 2.7e-8 cm; d_I = 51 exp(-1.8 / kT); C_Si = 5e22 | section 8.9 example, a as half the 5.41e-8 cm lattice constant | Carried as printed |
+| f_I: B 1.0, P 1.0, As 0.4, Sb 0.02, Si 0.6 | Table 7.4 | Boron's 1.0 justifies the full multiplier in ted_anneal.py |
+| Amorphization and boron-complex caveats | Note under eq 8.47; section 8.9 | Documented limits; depth argument provided for the SPE case. The amorphization half is now testable through damage.py eq 8.34, and the section 8.9 example is confirmed to sit below the threshold |
+
+### ted_anneal.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Box model: constant supersaturation for tau, then normal D | Figure 8.47 and key points 1 to 8, section 8.9 | Both figure 8.35 statements, inversion included |
+| The box is the exact solution of the printed model, not an approximation of a decay | section 8.9 states that while enough clusters remain, growth and evaporation balance and hold the supersaturation steady. Eq 8.45 then fixes the escape flux at d_I C_I_max / R_p, constant because C_I_max is, so the stored dose drains linearly and clusters exhaust abruptly at tau | Noted because the opposite was assumed at first. Substituting a decaying supersaturation would depart from these equations rather than refine them |
+| Depth-dependent supersaturation, S(x) = 1 + (S_max - 1) min(x/R_p, 1) | Eq 8.45 takes its gradient over the distance R_p, which fixes the interstitial profile; figure 8.39 draws it, with the surface as a sink at equilibrium and the level reached at the range | Surface value exactly 1, range value exactly S_max, monotonic. Conserves dose to 3e-16, holds the surface below the box result, and converges on the box to 3e-5 of peak when R_p is driven small enough that the ramp vanishes (tests 5 and 6) |
+| Point defect enhanced diffusivity, D_eff = D_A (f_I C_I/C_I* + f_V C_V/C_V*) | Eq 7.52, with f_I and f_V per species from Table 7.4 | Boron has f_V = 0, so its enhancement is exactly the eq 8.43 supersaturation and every earlier boron result is unchanged (test 10). Arsenic takes 0.4 of it, antimony 0.02 |
+| Retardation window, f_I S^2 - S + f_V = 0 | Derived from eqs 7.52 and 7.60, not printed | A vacancy diffuser is slowed between the roots and sped up outside them. Antimony is slowed only for 1 < S < 49 and arsenic only for 1 < S < 1.5; boron and phosphorus have no window (test 14) |
+| Externally supplied supersaturation | Eq 7.52 does not depend on what perturbed the point defects | The one route by which anything this project does not model reaches a profile. Test 15 quotes an oxidation supersaturation from the Deal-Grove project and anneals under it, without recomputing it. Nothing here models oxide growth |
+| All Table 7.4 species accepted | Eq 7.52 | Replaces the earlier boron-only restriction, which existed because eq 7.52 had not been read. A species with no Table 7.4 entry is refused rather than assumed (test 13) |
+| Vacancy ratio during the transient, C_V/C_V* = 1 | Timescale argument, not a printed value, and weaker than it first looks. Antoniadis and Moskowitz Table III gives an equilibrium recombination lifetime of order 9000 s at 1000 C, but linearising their eq 14 gives a relaxation rate of S/tau_V, so under a supersaturation the vacancies respond in tau_V/S, about 14 s at S = 630. Against tau = 0.16 s that is a factor of ninety, enough for the frozen limit but two orders of magnitude rather than five. An earlier revision of this file compared against the raw tau_V and overstated the margin by the supersaturation itself | The alternative, eq 7.60's steady state C_V/C_V* = 1/S, is the long-time limit and is offered as the other bracket. The two differ by 0 percent for boron, 0.2 for arsenic and 7.2 for antimony, so the unsourced choice is not load-bearing (test 11) |
+| D_A held at its intrinsic value through both phases | The figure 8.47 box model as printed | The default, and what the printed figure 8.35 checks run against |
+| Concentration coupling, optional | Stated assumption, not a sourced equation. Eqs 7.41 to 7.44 are printed and eq 8.43 is printed, but nothing says the supersaturation and the concentration dependence multiply. Off unless asked for | Reduces to the intrinsic run to 7e-8 of peak far below ni, which is the regression that says it adds nothing where it should not (test 7). Above ni it raises D up to 43 times intrinsic at 1e15 cm-2 and diffuses correspondingly further, conserving dose (test 8). The figure 8.35 inversion survives with it on (test 9) |
+| Cost of the coupling | Numerical observation | With both enhancements multiplying, D reaches a few times 1e4 of intrinsic and the eq 7.38 explicit bound follows it down. That is the practical argument for an implicit solver if this path is used beyond checking |
+
+### extrinsic.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Field-enhanced flux F = -h D dC/dx | Eq 7.40 | Fig 7.18 doubling claim |
+| h = 1 + C / sqrt(C2 + 4 ni2), bounded by 2 | Eq 7.41, stated not derived | Limits 1 and 2; value 1 + 1 / sqrt(5) at C = ni |
+| Field effects vanish below ni | figure 7.18 (the text rounds ni to about 8e18 at 1000 C) | h behavior below ni |
+| Variable-D Fick equation | Eq 7.42 | Constant-D limit matches solver.py to 5e-16 |
+| Erfc solution and its dose | Eqs 7.26 and 7.27 | Fixed-surface runs land both closed forms to 0.01 percent |
+| Fig 7.18 conditions: 15 min at 1000 C, doubled-D comparison, initial phosphorus box 2e20 to 0.1 um | Caption figure 7.18; box read from the figure | 1e19 crossings 270, 273, and 226 nm |
+| Fig 7.19 conditions: constant surface source, Cs = 1e20, D proportional to n / ni or its square | Section 7.10 text, figure 7.19 | Shape ordering: flatness 0.41, 0.61, 0.74; front width 322, 190, 126 nm |
+| Difference scheme, face-averaged D, stability against the largest D | Derived from eqs 7.42, 7.37 and 7.38, documented | Constant-D regression; runtime bound check |
+| Depth-varying diffusivity through d_fixed_cm2s | Same eq 7.42 scheme with D supplied on the grid rather than through a concentration map | Used by ted_anneal.py for the figure 8.39 profile; dose conserved to 3e-16 |
+
+### predep.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Limited-source Gaussian and its surface value | Eq 7.15, restated eq 7.15 | Inversion identities to machine accuracy |
+| Erfc predeposition and its dose | Eqs 7.26 and 7.27 | Numerical run through extrinsic.py lands the dose to 0.2 percent |
+| Example givens: 900 ohm/sq, xj = 3 um, substrate 1e15 | eq 7.15 | Average conductivity 3.7 per (ohm cm) |
+| Cs = 4e17 from Irvin's curve | eq 7.15, the book's figure 7.15 reading, taken as a printed given | Drive-in chain lands every printed value |
+| Printed chain: Dt = 3.7e-9 cm2, 6.8 hours at 1100 C, Q = 4.3e13 | the well-design example | Computed 3.755e-9, 6.85 h, 4.313e13 |
+| Boron solid solubility 2.5e20 at 950 C | the text, the only solubility value printed | Named constant, no general table |
+| Predeposition answers: 5.5 s, Dt = 2.3e-14 | the text | Computed 5.53 s, 2.324e-14 |
+| D = 1.5e-13 at 1100 C and 4.2e-15 at 950 C | The book's figure 7.14 readings | Table 7.2 lands 5.3 and 10.2 percent under them; both gaps measured by the self-test |
+| Intrinsic D not valid at solid solubility | The book's own the text parenthetical | Now sized rather than only noted. ni_intrinsic gives 5.32e18 at 950 C, so boron at solid solubility sits 47 times above it, eq 7.44 raises D by 45 times at the surface, and rerunning the predeposition through the eq 7.42 solver delivers the printed dose in 0.110 s against the intrinsic 5.5. The example's own conclusion hardens by a factor of 50 (test 8). The intrinsic path is unchanged, so the printed arithmetic still reproduces |
+
+### electrical.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Conductivity, resistivity and uniform sheet resistance | Eqs 7.1 to 7.3 | A uniform slab drives eq 7.4 back onto eq 7.3 to 5e-6 (test 1) |
+| Sheet resistance of a non-uniform layer | Eq 7.4, transcribed as printed, with mobility supplied by the caller | Reproduces the printed average conductivity, 3.7 per ohm cm for the 900 ohm/sq and 3 um pair (test 3) |
+| Junction at the background crossing | eq 7.4, stated with eq 7.4 | Numerical crossing matches the eq 7.15 closed form to 1e-4 and the printed 3 um to 0.7 percent, the printed-Dt rounding (test 2) |
+| Lightly doped silicon mobilities, 1450 and 500 cm^2/V-s | Sze appendix H, "Properties of Si and GaAs" | Carried as the zero-doping limit only, and labelled as such everywhere |
+| Electronic charge 1.602e-19 C | Gibbons section 3.3 unit-conversion list | Used only in eq 7.4 |
+| Doping-dependent mobility, mu = (mu_max - mu_min)/(1 + (N/N_ref)^alpha) + mu_min | Caughey and Thomas eq 1, with Table I: holes 495, 47.7, 0.76, 6.3e16; electrons 1330, 65, 0.72, 8.5e16 | Limits, monotonicity, and the exact mean-of-limits value at N_ref (test 7). Clamped at the stated 1e20 validity bound rather than extrapolated |
+| Field dependence, eqs 2 to 4 and Table II | Caughey and Thomas | Ledgered rather than consumed: diffusion here runs at no applied field, and the internal field enters through eq 7.41 instead. Its low-field limit v_m / E_c reproduces the printed 487 and 1375 cm^2/V-s and agrees with the Table I mu_max within 5 percent, an independent check on Table I from a separate fit (test 6) |
+| Effective mobility implied by the printed example, 162 cm^2/V-s | Derived rather than read: eq 7.4 inverted over the drive-in profile using the printed 900 ohm/sq, 3 um and 4e17 | A route from printed numbers to a mobility without digitizing a curve. Shows the lightly doped constant overstates this layer 3.1 times, landing the sheet resistance correspondingly low, 292 against 900 (test 4). Caughey and Thomas independently gives 168 for the same layer, 3.7 percent from it |
+| The well-design sheet resistance, computed rather than inherited | Eq 7.4 with Caughey and Thomas eq 1 | Returns 867 ohm/sq against the printed 900, 3.7 percent, from the profile alone (test 5). See Figure readings below: this is the one inherited reading that is now closed |
+| Silicon atom density 5.02e22 cm^-3 | Sze appendix H | Independent printing of the 5e22 that ted.py carries from ICF section 8.9 |
+
+### segregation.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Interface interchange and net rate | Eqs 7.47 and 7.48 | Structure of eq 7.49 |
+| Interfacial flux, F = h (C_A / m - C_B) | Eq 7.49 | Reduces to the mirror boundary at h = 0, matching solver.py to 0.0 exactly (test 2) |
+| Segregation coefficients, m = C_Si / C_SiO2: boron 0.3, arsenic, antimony and phosphorus 10 | Eq 7.50, stated as approximate and usually temperature activated | Boron below one and the donors above it, which is the direction the text describes (test 1). Holding everything but m fixed, the boron value loses 5.2 times the dose of the donor value (test 5) |
+| The eq 7.50 ratio as a boundary condition | the text: in steady state the flux vanishes and the concentration is discontinuous across the interface | A fast interface holds C_Si / C_ox at 0.3000 at the surface while the bulk is still settling (test 4a); a thin slab driven to equilibrium lands the closed-form partition, 23.08 percent of the dose staying in silicon (test 4b) |
+| h, the mass transport velocity | Not printed. the text says only that h sets the speed at which equilibrium is reached and that both h and m may be activated; the text says process simulators carry fitted values | Caller parameter, bracketed by its two limits rather than guessed. Test 6 sweeps six decades and finds loss linear in h below 1e-10 cm/s, saturating above 1e-7 where diffusion in the silicon becomes the limiting step, so any fitted h falls between behaviours the tests already pin |
+| Dose accounting across the interface | Construction | Silicon plus oxide balances the starting dose to 1e-14 (test 3) |
+| Moving interface, dC/dt = D d2C/dx2 + v dC/dx | Frame fixed to the advancing boundary, with v = 0.44 dX_ox/dt from the ICF chapter 6 consumption fraction. The drift is upwinded | At zero growth it reproduces the static solver to 1e-6 of peak, differing only in time step (test 7). Dose balances against the starting dose plus what the interface sweeps in, to 3e-9 (test 9) |
+| Pile-up and depletion at a growing interface | Figure 7.21: arsenic and phosphorus pile up in front of the moving interface while boron is depleted | Reproduced from eq 7.50 alone. Over 30 minutes of wet oxidation at 1000 C the interface advances 91 nm; phosphorus builds to 1.86 times the bulk over a pile-up length of 26 nm, boron falls to 0.09 times it (test 8). The spike is local and returns to the bulk value, which is the printed shape |
+| Combined advection-diffusion stability, 2r + v dt/dx <= 1 | Construction. Eq 7.38's r <= 1/2 is the drift-free corner of it | The two terms share one budget rather than each taking their own; taking r = 1/2 with any drift makes the node's own weight negative and the scheme diverges. Checked at runtime |
+| Semi-implicit exchange term | Numerical choice, documented | The eq 7.49 exchange is stiff on a half cell, so it is solved with the oxide box at the new time level while diffusion stays explicit under eq 7.38. The h = 0 case still reproduces solver.py exactly, which is the check that the treatment changed no physics |
+
+### damage.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Displacement energy E_d, about 15 eV | section 8.8 | Eq 8.32 evaluation |
+| Kinchin-Pease, n = E_n / (2 E_d) | Eq 8.32, reference [8.20] | Printed 30,000 / (2 x 15) = 1000 |
+| Cascade arithmetic: 23 nm range, about 90 planes at 0.25 nm, about 333 eV each | section 8.8 | Through Table 8.1: 22.6 nm, 90 planes, 332 eV |
+| Figure 8.25 observation: about 800 initial displacements at 5 keV | section 8.8 | Ratio 4.8 against the eq 8.32 estimate of 167 |
+| The +1 model: one net interstitial per ion, mirroring the implant | section 8.8, reference [8.24] | The identity ted.py's eq 8.46 consumes |
+| Critical energy density for amorphization, 5e23 eV/cm3 | eq 8.34, reference [8.26] | Carried as printed |
+| Amorphization dose, E_cr = Phi N S_n(E) | Eq 8.34 | Reproduces the eq 8.34 worked example, 4.17e13 against the printed 4.2e13 for arsenic at 100 keV (test 5), and the text's light-ion statement, 2.1e15 for boron against its "greater than 1e15" (test 7) |
+| Nuclear energy loss for arsenic at 100 keV | Two printings: 1200 keV/um read off figure 8.19 by the book itself in the eq 8.34 example, and 1431 keV/um tabulated in column 9 of the Gibbons arsenic data sheet | They disagree by 19 percent, which passes straight into the dose since eq 8.34 is an inverse: 4.17e13 against 3.49e13. Both carried, neither corrected (test 6). The figure reading is the one that reproduces the printed answer |
+| Nuclear energy loss for phosphorus at 100 keV, 372.2 keV/um | Gibbons phosphorus data sheet, column 9 | Settles an assumption the project had been carrying unchecked. The note under eq 8.47 restricts eq 8.46 to doses below the amorphization threshold, and the section 8.9 TED example runs 100 keV phosphorus at 5e13. Eq 8.34 puts the threshold at 1.34e14, so that example sits at 37 percent of it and may use R_p as printed. Arsenic at the same energy and dose would not (test 9) |
+
+### masking.py
+
+| Item | Source | Verified against |
+| --- | --- | --- |
+| Peak-concentration masking criterion | Eq 8.15 | Round trip: the eq 8.9 Gaussian at the computed thickness equals CB |
+| Thickness, xm = Rp + m dRp | Eq 8.16 | Printed 0.107 um; computed 0.1071 |
+| Transmitted dose and the erfc identity | Eqs 8.17 to 8.19 | Printed (Q / 2) erfc(1.636) = 2.1e13; computed 2.07e13; numerical tail integral within 0.06 percent |
+| Example moments: 36.2 and 15.2 nm at 50 keV, 56.1 and 22 nm at 80 keV | Table 8.1, delivered by range_tables.py | Asserted equal to the printed values |
+| Silicon moments applied to polysilicon | The book's own move in the example | Inherited exactly as the example does |
+| Silicon-equivalent thickness of a screen oxide, t_eq = t_ox Rp_Si / Rp_ox | A stated construction, not a printed model. No source here gives a two-layer implant treatment; what is sourced is the pair of range tables underneath it | Reduces to the bare implant as the oxide vanishes, in range to 1e-6 and in profile to 2e-8 of peak (test 8). Assumes range is lost in proportion to distance travelled, the same linear reading that makes eq 8.16 work, and ignores the extra straggle a layer boundary adds |
+| Dose reaching the silicon through a screen oxide | Eq 8.19 evaluated with the oxide's own moments | At zero thickness it returns 99.87 percent rather than 100, and that shortfall is exactly the Gaussian tail above the surface, checked against the closed form in test 8. It is the dose-normalization convention above, surfacing where it should |
+| Refusing to screen through a masking thickness | Construction | An oxide past the ion's range would put the shifted peak above the surface; the screen path raises and points at the masking equations instead (test 9) |
+
+### figures.py
+
+Every curve is computed by the modules above. No figure traces,
+digitizes, or redraws printed data; axes and labeling follow the
+source so panels can be compared side by side.
+
+| Figure | Conditions | Source of those conditions |
+| --- | --- | --- |
+| Species comparison | B, P, As, Sb at 100 keV, 1e15 cm-2 | Table 8.1 moments via range_tables.py |
+| Pearson classification plane | Regions I to VI, the Gaussian point, and the four anchors in the gamma-beta plane | Ashworth classification criteria; anchor moments from the figure captions |
+| Each anchor through its Pearson type | All four anchor implants, each built as type IV, I or VI against its Gaussian | Ashworth figure captions |
+| Masking | As at 50 and 80 keV, 2e15 cm-2, CB = 1e16 | gate-masking example |
+| Predeposition and drive-in | 950 C for 5.5 s; Dt = 3.7e-9 cm2 at 1100 C | well-design example |
+| Diffusivity against temperature | 800 to 1200 C, six species | Tables 7.2 and 7.3 |
+| Extrinsic diffusion | 1000 C, where ni is printed | Figures 7.18 and 7.19 conditions |
+| TED closed forms | 100 keV P, 5e13 cm-2, 650 to 1050 C | section 8.9 example |
+| TED inversion | Stated stand-in implant (see Stated values) | Figure 8.35 text claims |
+| Three-moment constructions | Boron 40 to 200 keV | Gibbons section 4.3; the second maximum is measured rather than assumed |
+| Local TRIM runs | 0.5 to 100 keV, three species | Run conditions given per entry in range_tables.py |
+| Electrical readout | Mobility 1e14 to 1e21 cm-3; the well-design drive-in | Caughey and Thomas eq 1 with Table I, the fit behind figure 7.15; 867 ohm/sq against the printed 900 |
+| Interface segregation | 1e18 cm-3 under 30 min wet oxidation at 1000 C; h swept 1e-12 to 1e-6 cm/s | Figure 7.21 shape; eqs 7.49 and 7.50. Direction follows from eq 7.50 alone |
+| Damage and timescales | 100 keV at 5e13 cm-2; eq 8.33 over three species and three energies | Eq 8.34 with Gibbons nuclear stopping; recombination and anneal times from section 8.8 |
+
+Labels inside the axes are positioned by measurement: plotted data is
+rasterized to an occupancy grid and each candidate position is scored
+against that grid, the legend, and every label already placed, so a
+label cannot rest on a curve or another label when the data changes.
+
+Two figure-only notes. The concentration-dependent panel normalizes
+each case to the same surface diffusivity, so it compares shapes, not
+depths. The implant panels show no channeling tails, since neither a
+Gaussian nor a Pearson can produce one; the book's corresponding
+plots are Monte Carlo simulations into crystalline silicon.
+
+## Table numbering in the source
+
+The prepublication text cross-references its own diffusivity tables
+inconsistently, so the numbering used here was settled by finding each
+table rather than by following the citations.
+
+Table 7.2, on Table 7.2, is the single-Arrhenius intrinsic fit: silicon
+self-diffusion plus five dopants, D(0) and E_A. Table 7.3, on Table 7.3,
+is the concentration-dependent set, D0, D+, D- and D= by species.
+This project uses those two names, and both have been checked term for
+term.
+
+Two citations in the text point elsewhere. The sanity check
+reads the single-Arrhenius arsenic pair, 9.17 and 3.99, out of what
+it calls Table 7.3; those numbers are in Table 7.2. The section 8.9 TED
+example takes silicon self-diffusion, 560 and 4.76, from what it
+calls Table 7.5; that pair appears in Table 7.2 and again in the
+silicon column of Table 7.3. Neither affects a value, since the
+numbers themselves are unambiguous, but a reader chasing the printed
+table numbers will not find them where the text says.
+
+## The two range sources
+
+Two independent tabulations of range and straggle are carried.
+Plummer Table 8.1 is primary: boron, phosphorus, arsenic and antimony
+from 10 to 200 keV, two moments each. Gibbons, Johnson and Mylroie is
+secondary: the same four species in silicon from 10 to 1000 keV, with
+a third moment, which is what makes an arbitrary-energy Pearson
+profile possible at all.
+
+The two disagree. Table 8.1 straggle runs 19 to 29 percent above the
+Gibbons values for arsenic and 19 to 46 percent above for boron;
+projected ranges cross over, Gibbons higher at low energy and lower at
+high. These are different stopping models, and each Gibbons page names
+its own: Lindhard, Scharff and Schiott for arsenic and antimony, Eisen
+for boron. Test 10 measures the disagreement and fails if either table
+is edited without re-reading its page.
+
+Gibbons states his own accuracy in section 4.2: about 10 percent on
+ranges, 20 percent on standard deviations, with the last printed digit
+not significant. That sets the bar for reading the disagreement.
+Arsenic, at 19 to 29 percent on straggle, sits near it. Phosphorus,
+within 8 percent, is inside it. Boron at up to 46 percent and antimony
+at 63 to 133 percent are well outside, so those two cannot be the same
+data rounded differently.
+
+Gibbons' own error analysis in section 3.2 is suggestive on antimony:
+it singles out antimony in silicon as the case where the third-moment
+series truncation error becomes undesirably large. The species his
+method handles worst is the species where Table 8.1 disagrees most.
+That is a correlation rather than a demonstration, and stands as one.
+
+Which source Table 8.1 actually follows was an open question: ICF
+cites Gibbons as reference [8.5] for that very table, and the two do
+not match. Nothing printed settles it. Local SRIM 2013 range tables
+for boron, phosphorus and arsenic narrow it without closing it, and
+test 12 asserts only the part that holds across species.
+
+On projected range the result is consistent: for both species where
+all three sources exist, Table 8.1 sits nearer SRIM than Gibbons does,
+3.5 against 8.4 percent mean deviation for boron, 5.7 against 16.9
+percent for arsenic.
+
+On straggle the result splits by species. Boron puts Table 8.1 within
+2.3 percent of SRIM and straddling it, against a Gibbons deficit of
+21.6 percent that never changes sign, the classic signature of
+Lindhard-Scharff-Schiott theory underestimating straggling. Phosphorus
+agrees, at 4.2 percent. Arsenic reverses it: Table 8.1 runs 21.3
+percent above SRIM while Gibbons lands within 3.3 percent.
+
+That reversal stood unexplained for a while, with one suspect. SRIM
+range tables compute straggle analytically from stopping
+powers rather than by Monte Carlo, so for a heavy ion the SRIM straggle
+is itself the least certain number in the comparison, and a TRIM run
+was named as the thing that would decide it.
+
+The run has since been made: arsenic at 100 keV, 25000 ions, and it
+clears the question up. Measured straggle is 25.0 nm. Table 8.1 gives
+26.1, high by 4.4 percent. The SRIM range table gives 20.6 and Gibbons
+20.7, low by 17.6 and 17.2 percent. So the analytic straggle was the
+outlier, Table 8.1 was never the problem, and Gibbons underestimates
+straggling for arsenic by the same margin it does for boron. The
+Lindhard-Scharff-Schiott signature holds across species after all; what
+broke the pattern was the arbiter rather than the sources being judged.
+Projected range is unaffected either way, with Table 8.1 3.4 percent
+under the measurement. Test 20 asserts it.
+
+Worth keeping in view: this is one Monte Carlo run at one energy
+deciding between three tabulations. It is enough to identify the
+outlier, since the three disagree by far more than a single run's
+scatter, and not enough to calibrate anything.
+
+Because they disagree, they are never mixed. build_implant_profile
+stays on Table 8.1 and requires shape moments from the caller.
+build_implant_profile_gibbons takes range, straggle and skewness from
+one Gibbons page and kurtosis from equation 11, so a profile is always
+internally consistent with a single stopping model.
+
+## The ni(T) extrapolation
+
+Chapters 7 and 8 print the intrinsic carrier concentration at exactly
+one temperature, 7.14e18 cm^-3 at 1000 C, and give no functional form.
+Athena eq 3-7 supplies the form,
+
+    ni = NI.0 exp(-NI.E / kT) T^NI.POW
+
+and section 6.35 names the three parameters, but the manual keeps
+their numerical defaults in material files that were not available.
+The constants used are therefore Morin and Maita's, which fit this
+same form: 3.87e16, 0.605 eV, 1.5.
+
+This is an extrapolation and is labelled one everywhere it appears.
+Morin and Maita fit measurements below 700 K; the process window here
+is 1073 to 1473 K. Two things support using it anyway: Athena applies
+the identical form at process temperature for its own diffusion
+calculations, and the result lands within 0.9 percent of the single
+value ICF prints, inside the kelvin-rounding band this project already
+carries. That one anchor is the entire available validation, and the
+self-test asserts it.
+
+Nothing that reproduces a printed answer depends on it. The pinned
+1000 C constant serves those; ni_intrinsic serves temperatures the
+book does not cover.
+
+## Semi-infinite against infinite moments
+
+The Ashworth abstract states that earlier Pearson fits to implant
+profiles often failed because semi-infinite moments were used where
+infinite moments were required, the substitution being valid only when
+surface concentration is negligible. This project sits on both sides
+of that line, and the consequences are tested rather than assumed.
+
+moments.py integrates from zero, the wafer surface; Ashworth defines
+moments from negative infinity. None of the four anchor implants has
+negligible surface concentration, the boron 40 keV 45-degree case
+reaching about 44 percent of peak, so measuring moments back off an
+anchor profile on a wafer grid does not return the fitted values.
+range_tables.py test 8 asserts exactly that. The profiles.py round
+trips therefore use buried profiles, where surface concentration is
+around 1e-14 of peak and the two definitions coincide; that choice is
+a requirement of the source, not a convenience.
+
+## Deviations from printed sources
+
+One, in profiles.py, documented at the point of use.
+
+**Pearson IV sign convention is not a deviation.** The type IV
+exponent sign matches Ashworth eq 15 once the sign convention is
+followed through, so it is listed here to keep it from being mistaken
+for one.
+
+Eq 15 defines A = m r b1 / n together with
+n = -r b1 / sqrt(4 b0 b2 - b1^2). Substituting the second into the
+first gives A = -m root, which is negative everywhere in type IV,
+since b2 < 0 throughout that region. This module carries A as the
+magnitude, m root, equal to root / (2 |b2|), and n therefore takes
+the opposite sign to the printed one. Both flips enter only through
+u = y / A - n / r, so u changes sign, and the density
+
+    -m ln(1 + u^2) - n arctan(u)
+
+is invariant when u and n flip together. The implemented function is
+therefore identical to eq 15 as printed, written with A positive.
+
+That identity explains, rather than excuses, the five checks the
+sign already passed: moment round trip through moments.py; rebuild of
+Ashworth figures 4 and 6; agreement to 1e-14 with Athena eq 3-189;
+agreement to 1e-14 with Ryssel eq 5; and Ryssel printing the bracket
+exponent as +1/(2 b2) with a negative arctangent term, which is the
+positive-A pairing used here. Ryssel also prints
+b2 = -(2 beta - 3 gamma^2 - 6)/A, confirming the coefficient as
+implemented and identifying the Athena printing of b2 as defective.
+
+**Joined half-Gaussian mode offset.** Gibbons eq 4.4a prints
+R_M = R_p - 0.8 (sigma_2 - sigma_1). The subscript order is reversed
+here, to R_p - 0.8 (sigma_1 - sigma_2), because the printed order
+puts the mode on the wrong side of the mean. Eq 4.3a assigns
+sigma_1 to the deep side, and Table 4.2 gives sigma_1 > sigma_2 for
+positive skew, so a positively skewed profile must have its mode
+shallower than its mean. The printed order deepens it instead.
+
+The correction is exact rather than empirical: for a two-piece normal
+the mean sits at mode + sqrt(2/pi)(sigma_1 - sigma_2), and 0.8 is
+Gibbons' own rounding of sqrt(2/pi) = 0.7979. The same page's eq 4.4b
+is symmetric in the difference and so carries no sign information;
+expanding it reproduces the standard two-piece variance exactly,
+which confirms the rest of the construction is transcribed right.
+Test 4e checks the choice by round trip.
+
+## Stated values and stand-ins
+
+| Value | Where | Why |
+| --- | --- | --- |
+| Boron 10 keV, 5e13 cm-2 implant | ted_anneal.py figure 8.35 test | The book does not print the plotted experiment's conditions; the tested claims are the text's two statements about the figure |
+| D = 2.5e-13 cm2/s and t = 900 s | extrinsic.py figure 7.19 test | The anneal time is not printed; the tested claims are shape statements independent of the choice |
+
+## Figure readings
+
+Performed by the book and inherited as printed givens: the
+diffusivities 1.5e-13 and 4.2e-15 from figure 7.14, with the Table 7.2
+gaps measured at 5.3 and 10.2 percent.
+
+One inherited reading is now closed. Cs = 4e17 came off Irvin's curve,
+ICF figure 7.15, and entered as a printed given because no mobility
+source was available. Caughey and Thomas fitted those same curves, so
+eq 1 evaluates what the figure shows: eq 7.4 over that profile returns
+867 ohm/sq against the printed 900. The reading is still inherited as
+the input, but the sheet resistance it implies is now computed and
+agrees, which is the check that was previously impossible. Performed in this project on the book's own figures: the
+figure 7.18 initial phosphorus box, 2e20 cm^-3 to 0.1 um, and the
+figure 8.38, 8.40 and 8.35 target readings quoted in the ted.py and
+ted_anneal.py tests. E_b = 1.77 eV is the book's own fit to the figure
+8.37 decay data and is carried as printed.
+
+## Where the doping limits apply
+
+Two open items are ceilings on concentration rather than missing
+physics, and both sit above the doses this project models. Saying where
+they start to matter keeps them from being treated as either harmless
+or fatal.
+
+Boron at 30 keV, peak concentration against the one printed solid
+solubility, 2.5e20 cm^-3:
+
+| Dose cm^-2 | Peak cm^-3 | Fraction of solubility |
+| --- | --- | --- |
+| 5e13 | 4.1e18 | 0.02 |
+| 1e15 | 8.3e19 | 0.33 |
+| 5e15 | 4.1e20 | 1.65 |
+| 1e16 | 8.3e20 | 3.30 |
+
+The crossing is near 3e15 cm^-2. Every run in this project sits one to
+two decades below it, so an activation clip would change nothing today.
+The Caughey and Thomas mobility bound, 1e20 cm^-3, arrives at
+essentially the same place. Both limits therefore mark one boundary
+rather than two: this project is valid below degenerate doping, and
+source and drain implants at 1e15 to 1e16 are the first thing outside
+it.
+
+## Open items
+
+No code consumes any value in this section. Each row names what would
+unblock it.
+
+| Item | Why it is open | What would settle it |
+| --- | --- | --- |
+| Kurtosis beyond two measured points | Two TRIM runs measure it, boron 40 keV and arsenic 2 keV, and eq 11 reads high against both by 5.7 to 7.7 percent. Two points fix a bias but not its shape against skewness | Further TRIM runs at spread skewness; the procedure and convergence check are in range_tables.py. Ion count is the thing to raise, since it sets the error bar directly at sqrt(24/N) on kurtosis |
+| Fourth moments below 10 keV | One low-energy run returned them, arsenic at 2 keV. The other twelve are two-moment points | Re-running any of them with the shape moments read off the distribution panel. Nothing blocks it; the moments are sound at these layer thicknesses, per test 21 |
+| Backscattering loss at low energy | Measured by the thirteen low-energy runs, up to 8.3 percent of incident dose for boron at 500 eV, and modelled nowhere. Every solver here uses a no-flux surface, so dose in equals dose kept | Nothing blocks it. A dose multiplier taken from the measured fractions would cover the implanted band, but it belongs in a scope decision rather than a sourcing question, since the effect is real and small and the runs already quantify it |
+| Deep boron, abs(gamma) above 1.20 | Seven Gibbons entries, boron from 120 to 1000 keV, exceed the measured Edgeworth limit. The joined half-Gaussian stops at 1.0 and the Edgeworth at 1.20, so nothing sourced here builds them, and both refuse rather than return a two-peaked profile | A construction that holds at large skewness. Gibbons names Winterbon's, noting it is never negative but may still be multimodal, so it is not obviously an improvement. Otherwise a dual-Pearson fit (Tasch) or a Monte Carlo profile |
+| Oxide growth rate and the supersaturation it produces | segregation.py's moving interface takes a growth rate and ted_anneal.py takes a supersaturation, both from the caller. Neither models oxidation | By design rather than by omission. The Deal-Grove project owns growth; the interface between the two projects is a number, not an import, and each runs standalone |
+| A fitted value for h | Eq 7.49 is implemented, but the text leaves h to process simulators | Any sourced h for Si/SiO2. Until then segregation.py takes it as a parameter and the self-tests bracket both limiting regimes |
+| Regrowth depth for an amorphizing implant | Eq 8.34 now says when an implant amorphizes, and tau_enhanced_s accepts a depth override, but no source here prints the depth to pass it. The note under eq 8.47 asks for the solid phase epitaxy depth without giving one | A source printing amorphous layer thickness against dose and energy. Figure 8.27 shows the layer forming with increasing dose but is a set of micrographs, not a table |
+| Nuclear energy loss against energy, all species | Only three values are transcribed, arsenic and phosphorus at 100 keV plus the figure 8.19 reading | Column 9 of each Gibbons data sheet carries the full curve. Transcription rather than new physics, and it would give amorphization dose against energy for every species |
+| Pearson types II and V have no density function here | Not built | Ashworth eqs 13 and 16 print both. Neither is selected by any implant, so this is completeness rather than capability |
+| Lateral straggle, needed for two-dimensional masking | Not carried | Now unblocked: column 6 of every Gibbons data sheet gives lateral standard deviation, by the Furukawa and Matsumura procedure |
+| Nuclear stopping fraction for Kinchin-Pease | damage.py takes E_n from the caller, and the worked example assumes the full ion energy goes to nuclear collisions | Now unblocked: columns 9 and 10 of every Gibbons data sheet give specific energy loss to nuclear and electronic stopping in keV per micron |
+| Ion masses for eq 8.33 | Closed. Chapters 7 and 8 print none, so `ION_MASS_AMU` in damage.py takes them from the Gibbons data sheet headers, which state ion and substrate mass per species; the SRIM defaults agree. Eq 8.33 is now implemented and holds its printed exponent across every implant carried (damage.py test 10) |
+| Third moment in silicon dioxide | `GIBBONS_SIO2` carries range and straggle for all four species from the data sheets, which is what a screen-oxide calculation needs. The sheets print a third moment too, but not legibly enough at the resolution available to take three decimals | A cleaner scan of the four oxide sheets. Nothing depends on it: `sio2_range_statistics` is two-moment by design, and section 4.4 rules out deriving the oxide tables from the silicon ones, since the density scaling holds only between substrates of equal average atomic number |
+| Mobility above 1e20 cm^-3 | Caughey and Thomas state their fit to 10 percent up to 1e20; caughey_thomas_mobility clamps there rather than extrapolating. Source and drain doping reaches past it | A mobility source stated valid at degenerate doping. The clamp is mild, since eq 1 is already near mu_min by 1e20 |
+| General solid solubility | Only boron at 950 C is printed, and the text states it as a bare value with no figure behind it. Trumbore does not settle it. His figure 2 does plot solubility against temperature for boron, phosphorus and arsenic, but the boron curve stops near 1150 C and the arsenic near 1075, neither reaching the 900 to 1050 C band used here, and the phosphorus curve is labelled a lower limit. His numeric tables cover aluminium, gallium and antimony only, and his figure 5 gives distribution coefficients at the melting point, which is a different quantity. | A source printing solubility against temperature for boron, phosphorus and arsenic as numbers in the anneal range. Until then no activation clip is implemented, since clipping at an unsourced ceiling would be worse than not clipping. Not binding at present, see below |
+| Cross-species field coupling | No printed equation | Blocks the boron side of figure 7.18; extrinsic.py treats the self-field of one species |
+| Vacancy population during a transient, from first principles | The frozen assumption rests on comparing tau with a recombination lifetime taken from a second source, not on a printed equation for C_V(t) during TED | Antoniadis and Moskowitz eq 14 gives the time-dependent vacancy equation for oxidation and could be carried across, at the cost of importing that paper's rate constants into a chapter 8 model. The measured spread between the two limits, under 8 percent, does not currently justify it |
+| A sourced form for the TED and concentration coupling | ted_anneal.py can now run both together, but no printed equation says they multiply, so that path is a stated assumption and is off by default | A source treating high-concentration diffusion during the transient. This is the first item on the calibrated-continuum side of the project boundary, so it may not have a printed answer at all |

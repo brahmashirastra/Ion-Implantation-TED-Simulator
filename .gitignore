@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+
+# Copyrighted source documents stay local. PROVENANCE.md cites them by
+# equation, table and figure number, which is enough to check the work
+# against your own copy.
+sources/
