@@ -1,5 +1,5 @@
 Milestone: I4
-Status: accepted
+Status: implemented
 # profiles: Pearson types II and V added to I, III, IV, VI, VII
 
 ## Purpose
@@ -60,3 +60,9 @@ Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (
 - T-I4-1 (D-8): Type II and Type V vectors are own constructions: Type II gamma = 0, beta = 2.5; Type V a point computed on the curve from gamma = 0.5. Round trip: numerically integrated mean, variance, skewness, kurtosis of the density match the inputs to relative 1e-6 (T7), unit area to 1e-8.
 - T-I4-2: a point is on the Type V curve when |b1^2 - 4 b0 b2| <= 1e-9 * max(b1^2, |4 b0 b2|) (T6-style identity, D-8).
 - Gibbons kurtosis bias: unchanged open item of Vol I ch03.
+
+## Implementation (2026-12-02)
+- `src/implant_diffusion/profiles.py`: `PearsonII` (Ashworth eq 13) and `PearsonV` (eq 16), both read on the page image (ashworth1990 PDF p.4) and normalised on the supplied grid (eq 5 of this spec); `on_type_v_curve` with `TYPE_V_REL_TOL = 1e-9` (T-I4-2), used by `classify_pearson_type` and by `PearsonV`; `build_profile` dispatches all seven types, returns `pearson_ii` / `pearson_v` with `pearson_type` "II" / "V" (D-17), refuses "outside" moments and Type II below the eq 10 bell-shape floor (D-16), names the Gaussian point `gaussian` (D-17). A builder whose support leaves the grid still returns a named Gaussian (unchanged). Deep boron stays refused by the two three-moment builders (D-16).
+- Tests: `tests/test_profiles.py` `test_pearson_ii_v_moment_roundtrip` (three cases: II at gamma 0, beta 2.5; V on the curve at gamma +0.5 and -0.5; not skipped, D-8, D-15), `test_ashworth_fig3_anchor_is_type_i`, `test_type_ii_v_have_builders_no_gaussian_fallback`, `test_classification_walk_gamma_minus_0p5`, `test_deep_boron_refused`, and three tests of the refusals and names (`test_outside_any_type_region_refused`, `test_type_ii_below_bell_shape_floor_refused`, `test_gaussian_point_is_named_gaussian_not_fallback`); `tests/test_range_tables.py::test_ashworth_four_anchor_types`. Existing self-tests 1-5, 4b-4k and range_tables 6, 7 unchanged and passing; legacy printed output byte-identical.
+- Numbers reproduced (own calculation, D-15): Type II round trip, errors of mean, variance, skewness and kurtosis printed as 0.0e+00, closed-form area 1 - 4e-16; Type V at gamma +0.5, beta 3.4746329677677217 (= beta_type_iv_floor(0.5)), p = 68.98, A = 8.123 sigma: moments to 3e-15, area to 5e-14; Type V at gamma -0.5: moments to 6e-15, area to 5e-14. Fig. 3 test vector (Rp 6.956e-2 um, sigma 2.583e-2 um, gamma 0.4267, beta 3.111) classifies Type I, verified in print on ashworth1990 PDF p.5 in this task (D-18). Four anchors: As 0 deg I, As 45 deg IV, B 40 keV 0 deg VI, B 45 deg IV. Deep boron: 7 Gibbons entries (boron 120-1000 keV) refused by both three-moment builders.
+- Decisions: D-15 (test placement, unit area), D-16 (refusals), D-17 (model names), D-18 (status words, Type V membership in code, layout split deferred).

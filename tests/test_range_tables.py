@@ -104,3 +104,24 @@ def test_range_tables_check_18(run):
 
 def test_range_tables_check_17(run):
     run.assert_check_passed("17")
+
+
+def test_ashworth_four_anchor_types():
+    """Milestone I4 (specs/I4_pearson.md); range_tables.py self-tests 6, 7; Vol I ch03 "The four anchors".
+
+    Expected types written here from the spec row, independent of the `ashworth_type` field.
+    """
+    import numpy as np
+
+    from implant_diffusion.profiles import build_profile, classify_pearson_type
+    from implant_diffusion.range_tables import ASHWORTH_ANCHORS
+
+    expected = {("arsenic", 100.0, 0): "I", ("arsenic", 100.0, 45): "IV",
+                ("boron", 40.0, 0): "VI", ("boron", 40.0, 45): "IV"}
+    assert set(expected) == set(ASHWORTH_ANCHORS)
+    for key, want in expected.items():
+        a = ASHWORTH_ANCHORS[key]
+        assert classify_pearson_type(a["gamma"], a["beta"]) == want, key
+        x = np.linspace(0.0, a["Rp_um"] + 16 * a["dRp_um"], 60001)
+        _, info = build_profile(x, 1e15, a["Rp_um"], a["dRp_um"], a["gamma"], a["beta"])
+        assert info["model"] == f"pearson_{want.lower()}" and info["pearson_type"] == want, key

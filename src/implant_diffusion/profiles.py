@@ -9,7 +9,8 @@ Sources.
     for the as-implanted case. Athena prints the same form as eq
     3-178.
   Pearson: Ashworth, Oven and Mundin (1990), ICF reference [8.7].
-    Eq 15 for type IV, eq 12 for type I, eq 17 for type VI. The
+    Eq 15 for type IV, eq 12 for type I, eq 17 for type VI, eq 14 for
+    type III, eq 13 for type II and eq 16 for type V. The
     coefficients a, b0, b1, b2 are Ashworth eqs 3 and 4, printed
     again as Athena eqs 3-180 to 3-183 and as Ryssel eq 7.
   Joined half-Gaussian: Gibbons, Projected Range Statistics, section
@@ -25,10 +26,12 @@ the shallow-diffusion limit.
 
 Scope. Ashworth sorts implants into Pearson types by gamma and beta.
 This module builds the three the anchor implants select, IV, I and
-VI, plus type III on its own line and type VII, the symmetric case at
-gamma 0 with beta above 3. Types II and V have printed densities that
-no implant selects; they, and moments outside the bell-shaped region,
-degrade to a Gaussian and report which type was called for.
+VI, plus type III on its own line, type VII, the symmetric case at
+gamma 0 with beta above 3, and types II and V, which no implant
+carried here selects (milestone I4: completeness, not capability).
+Every type has a builder, so none falls back to a Gaussian for want
+of one. Moments outside every type region are refused, and so is
+type II below the bell-shape floor of eq 10.
 
 Integration limits. Ashworth defines moments from minus to plus
 infinity; moments.py measures from 0, the wafer surface. That matters
@@ -150,7 +153,8 @@ def classify_pearson_type(gamma, beta):
         gamma^2 + 1 <= beta < 3 + 1.5 gamma^2  Type I.
         beta = 3 + 1.5 gamma^2                 Type III.
         3 + 1.5 gamma^2 < beta < F             Type VI.
-        beta = F                               Type V.
+        beta = F                               Type V (within T-I4-2,
+                                               see on_type_v_curve).
         beta > F                               Type IV.
 
     The type IV and V lines require gamma squared below 32. For gamma
@@ -174,10 +178,9 @@ def classify_pearson_type(gamma, beta):
     Adding them would extend this classifier from seven types to
     twelve. The returned type is the one the moments select.
 
-    Classifying is not building. Types IV, I, VI and the III and VII
-    limits have density functions in this module; the rest are named
-    so the Gaussian fallback can report which distribution the moments
-    called for.
+    Classifying is not building, but since milestone I4 every type
+    named here has a density function in this module (II and V by
+    Ashworth eqs 13 and 16).
 
     Returns one of "I", "II", "III", "IV", "V", "VI", "VII",
     "Gaussian" or "outside".
@@ -199,10 +202,36 @@ def classify_pearson_type(gamma, beta):
         return "III"
     if g2 >= 32.0:
         return "VI"
-    floor = beta_type_iv_floor(gamma)
-    if b < floor:
-        return "VI"
-    return "V" if b == floor else "IV"
+    if on_type_v_curve(gamma, b):
+        return "V"
+    return "VI" if b < beta_type_iv_floor(gamma) else "IV"
+
+
+# Relative tolerance for "on the type V curve", applied to the identity
+# b1^2 = 4 b0 b2 that defines it (Ashworth eq 16). specs/I4_pearson.md
+# Acceptance, open item T-I4-2; design choice D-8.
+TYPE_V_REL_TOL = 1e-9
+
+
+def on_type_v_curve(gamma, beta):
+    """
+    True if (gamma, beta) lies on the type V curve, within T-I4-2:
+
+        |b1^2 - 4 b0 b2| <= TYPE_V_REL_TOL * max(b1^2, |4 b0 b2|)
+
+    The curve is where the quadratic b0 + b1 y + b2 y^2 has a double
+    root, b1^2 = 4 b0 b2 (Ashworth eq 16); in closed form it is
+    beta = beta_type_iv_floor(gamma). Testing the identity rather than
+    beta == floor lets a point computed on the curve classify as V
+    despite rounding. Gamma 0 is excluded: there the curve meets the
+    Gaussian point and both sides of the identity vanish.
+    """
+    g2 = float(gamma) ** 2
+    if g2 == 0.0 or g2 >= 32.0:
+        return False
+    _, b0, b1, b2 = pearson_iv_coefficients(1.0, gamma, beta)
+    lhs, rhs = b1 ** 2, 4.0 * b0 * b2
+    return abs(lhs - rhs) <= TYPE_V_REL_TOL * max(lhs, abs(rhs))
 
 @dataclass
 class PearsonIV:
@@ -422,6 +451,115 @@ class PearsonIII:
 
     def profile(self, x_um, dose_cm2):
         """Dose-normalized type III concentration, cm^-3."""
+        f = self._shape(x_um)
+        area_cm = np.trapezoid(f, x_um) * 1e-4
+        return f * (dose_cm2 / area_cm)
+
+
+@dataclass
+class PearsonII:
+    """
+    Type II Pearson builder. Ashworth eq 13 (read on the page image,
+    ashworth1990 PDF p.4):
+
+        f(x) = K (A^2 - (x - Rp)^2)^m        (b1 = 0)
+
+    with A = (-b0/b2)^1/2 and m = 1/(2 b2), support A >= x - Rp >= -A.
+    Symmetric, bounded on both sides, kurtosis 1 <= beta < 3 at
+    gamma 0. Milestone I4: no implant carried here selects it.
+
+    Only the part above the bell-shape floor of eq 10 (beta > 1.8 at
+    gamma 0) is built. Below it m is negative, the density is
+    U-shaped with poles at both ends of its support, and Ashworth
+    states that only bell-shaped curves describe implants; the
+    builder refuses there (D-16). K is fixed by normalising the dose
+    on the supplied grid, as for every Pearson builder here.
+    """
+    rp_um: float
+    drp_um: float
+    gamma: float
+    beta: float
+
+    def _shape(self, x_um):
+        if self.gamma != 0.0:
+            raise ValueError("Type II needs gamma 0 (b1 = 0, Ashworth eq 13).")
+        if not is_bell_shaped(self.gamma, self.beta):
+            raise ValueError(
+                f"Type II at beta {self.beta} is below the bell-shape floor "
+                f"{bell_shape_floor(self.gamma):.3f} of Ashworth eq 10; the "
+                f"density is not bell-shaped and describes no implant.")
+        _, b0, _, b2 = pearson_iv_coefficients(self.drp_um, self.gamma,
+                                               self.beta)
+        A = (-b0 / b2) ** 0.5
+        m = 1.0 / (2.0 * b2)
+        y = np.asarray(x_um, float) - self.rp_um
+        base = A ** 2 - y ** 2
+        ok = base > 0.0
+        logf = np.full(y.shape, -np.inf)
+        logf[ok] = m * np.log(base[ok])
+        if not np.any(ok):
+            raise ValueError("Type II support falls outside the grid.")
+        logf[ok] -= logf[ok].max()
+        f = np.zeros_like(y)
+        f[ok] = np.exp(logf[ok])
+        return f
+
+    def profile(self, x_um, dose_cm2):
+        """Dose-normalized type II concentration, cm^-3."""
+        f = self._shape(x_um)
+        area_cm = np.trapezoid(f, x_um) * 1e-4
+        return f * (dose_cm2 / area_cm)
+
+
+@dataclass
+class PearsonV:
+    """
+    Type V Pearson builder. Ashworth eq 16 (read on the page image,
+    ashworth1990 PDF p.4):
+
+        f(x) = K (1 + (x - Rp)/A)^-p exp[A (2 - p) / (x - Rp + A)]
+                                                     (b1^2 = 4 b0 b2)
+
+    with p = -1/b2 and A = b1/(2 b2), valid where 1 + (x - Rp)/A >= 0.
+    The quadratic b0 + b1 y + b2 y^2 has a double root here, so the
+    density is bounded on one side, where it falls to zero faster
+    than any power, and has a power-law tail on the other. A carries
+    the sign of gamma: bounded toward the surface for positive skew,
+    toward the bulk for negative.
+
+    Type V is the single curve beta = beta_type_iv_floor(gamma), the
+    boundary between types VI and IV; on_type_v_curve decides
+    membership (T-I4-2). Milestone I4: no implant carried here
+    selects it. K is fixed by normalising the dose on the supplied
+    grid.
+    """
+    rp_um: float
+    drp_um: float
+    gamma: float
+    beta: float
+
+    def _shape(self, x_um):
+        if not on_type_v_curve(self.gamma, self.beta):
+            raise ValueError("Type V needs b1^2 = 4 b0 b2 (Ashworth eq 16); "
+                             "these moments are off the curve.")
+        _, _, b1, b2 = pearson_iv_coefficients(self.drp_um, self.gamma,
+                                               self.beta)
+        p = -1.0 / b2
+        A = b1 / (2.0 * b2)
+        y = np.asarray(x_um, float) - self.rp_um
+        base = 1.0 + y / A
+        ok = base > 0.0
+        logf = np.full(y.shape, -np.inf)
+        logf[ok] = -p * np.log(base[ok]) + A * (2.0 - p) / (y[ok] + A)
+        if not np.any(ok):
+            raise ValueError("Type V support falls outside the grid.")
+        logf[ok] -= logf[ok].max()
+        f = np.zeros_like(y)
+        f[ok] = np.exp(logf[ok])
+        return f
+
+    def profile(self, x_um, dose_cm2):
+        """Dose-normalized type V concentration, cm^-3."""
         f = self._shape(x_um)
         area_cm = np.trapezoid(f, x_um) * 1e-4
         return f * (dose_cm2 / area_cm)
@@ -694,14 +832,22 @@ def edgeworth_beta(gamma):
     return 3.0 + (5.0 / 3.0) * float(gamma) ** 2
 
 
-# Section 3: Dispatch, with Gaussian fallback
+# Section 3: Dispatch
 
 def build_profile(x_um, dose_cm2, rp_um, drp_um, gamma, beta, model="pearson"):
     """
     Build a profile from four moments.
 
-    Dispatches to the Pearson type the moments select. Falls back to a
-    Gaussian for types with no density function here.
+    Dispatches to the Pearson type the moments select. Every type has a
+    builder (milestone I4), so no type falls back to a Gaussian for want
+    of one. Refused with ValueError: moments outside every type region,
+    and type II below the bell-shape floor of Ashworth eq 10 (D-16).
+    At gamma 0, beta 3 the moments select the Gaussian itself (Ashworth
+    eq 11), built by gaussian_profile (D-17).
+
+    A builder whose bounded support leaves the supplied grid still
+    returns a Gaussian, and its model name says so and why (unchanged
+    from before I4).
 
     Returns the concentration array and a dict naming the model used.
     """
@@ -709,34 +855,36 @@ def build_profile(x_um, dose_cm2, rp_um, drp_um, gamma, beta, model="pearson"):
         return (gaussian_profile(x_um, dose_cm2, rp_um, drp_um),
                 {"model": "gaussian"})
 
-    # Types IV, I and VI cover all four anchor implants. Type III has
-    # its own density, Ashworth eq 14, because b2 vanishes on that line
-    # and the type IV exponent -1/(2 b2) diverges with it. Type VII is
-    # the b1 = 0 limit of type IV, which eq 15 handles exactly. Types
-    # II and V have printed densities that no implant selects, so they
-    # fall back and name themselves.
+    # Type III has its own density, Ashworth eq 14, because b2 vanishes
+    # on that line and the type IV exponent -1/(2 b2) diverges with it.
+    # Type VII is the b1 = 0 limit of type IV, which eq 15 handles
+    # exactly. Types II and V are eqs 13 and 16.
     t = classify_pearson_type(gamma, beta)
+    if t == "outside":
+        raise ValueError(
+            f"Moments gamma {gamma}, beta {beta} lie outside every Pearson "
+            f"type region (beta < gamma^2 + 1, or beta < 1 at gamma 0).")
+    if t == "Gaussian":
+        return (gaussian_profile(x_um, dose_cm2, rp_um, drp_um),
+                {"model": "gaussian", "pearson_type": t})
+    if t == "II" and not is_bell_shaped(gamma, beta):
+        raise ValueError(
+            f"Type II at beta {beta} is below the bell-shape floor "
+            f"{bell_shape_floor(gamma):.3f} of Ashworth eq 10; only "
+            f"bell-shaped curves describe implants.")
     builders = {"IV": PearsonIV, "VII": PearsonIV, "III": PearsonIII,
-                "I": PearsonI, "VI": PearsonVI}
-    if t in builders:
-        try:
-            c = builders[t](rp_um, drp_um, gamma, beta).profile(
-                x_um, dose_cm2)
-            return c, {"model": f"pearson_{t.lower()}", "pearson_type": t}
-        except ValueError as exc:
-            # A real-root builder can still fail when its bounded support
-            # leaves the supplied grid; report that rather than a wrong
-            # profile.
-            info = {"model": f"gaussian (fallback, type {t} builder: "
-                    f"{exc})", "pearson_type": t}
-            return (gaussian_profile(x_um, dose_cm2, rp_um, drp_um),
-                    info)
-
-    info = {"model": f"gaussian (fallback, moments select type {t})",
-            "pearson_type": t}
-    if gamma ** 2 < 32.0:
-        info["beta_floor"] = beta_type_iv_floor(gamma)
-    return gaussian_profile(x_um, dose_cm2, rp_um, drp_um), info
+                "I": PearsonI, "VI": PearsonVI, "II": PearsonII,
+                "V": PearsonV}
+    try:
+        c = builders[t](rp_um, drp_um, gamma, beta).profile(x_um, dose_cm2)
+        return c, {"model": f"pearson_{t.lower()}", "pearson_type": t}
+    except ValueError as exc:
+        # A bounded-support builder can still fail when its support
+        # leaves the supplied grid; report that rather than a wrong
+        # profile.
+        info = {"model": f"gaussian (fallback, type {t} builder: "
+                f"{exc})", "pearson_type": t}
+        return (gaussian_profile(x_um, dose_cm2, rp_um, drp_um), info)
 
 # Section 4: Self-tests, forward and reverse
 
