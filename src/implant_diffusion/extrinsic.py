@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import constants
 from .diffusivity import DOPANT_TYPE, NI_1000C, TABLE_7_3, arrhenius
 
 
@@ -230,6 +231,7 @@ def diffuse_variable(x_um, c0_cm3, d_of_c, time_s, surface_c_cm3=None,
 # the shape statements behind figure 7.19.
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
+    print(constants.banner())  # I2: every run names its constants mode
     from scipy.special import erfc as sp_erfc
 
     from .solver import diffuse

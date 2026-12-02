@@ -62,7 +62,9 @@ from __future__ import annotations
 
 import math
 
-from .diffusivity import K_B_EV, KELVIN_OFFSET_BOOK, arrhenius, intrinsic_diffusivity
+from . import constants
+from .adapters import kt_ev
+from .diffusivity import arrhenius, intrinsic_diffusivity
 
 # Constants from the section 8.9 example, transcribed as printed.
 E_B_EV = 1.77            # Binding energy of I to a {311} cluster
@@ -149,8 +151,8 @@ C_SI_CM3 = 5.0e22        # Silicon atom density
 
 
 def _kT(temp_c):
-    """kT in eV, using the book's kelvin convention of Celsius + 273."""
-    return K_B_EV * (temp_c + KELVIN_OFFSET_BOOK)
+    """kT in eV with the active constants mode (adapters.kt_ev; I2)."""
+    return kt_ev(temp_c)
 
 def interstitial_diffusivity(temp_c):
     """d_I = 51 exp(-1.8/kT) cm^2/s. From the section 8.9 example."""
@@ -212,6 +214,7 @@ def ted_dt_cm2(species, temp_c, rp_cm, dose_cm2, depth_cm=None):
 # section 8.9.
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
+    print(constants.banner())  # I2: every run names its constants mode
     from .range_tables import range_statistics
 
     check("1")
@@ -223,16 +226,19 @@ def _selftest(check=lambda label: None):
     assert abs(pref - 1.22e-2) / 1.22e-2 < 0.01
     assert abs((E_F_EV - E_B_EV) - 1.19) < 1e-12
 
-    check("2")
-    # Test 2: values against the text and figure 8.38. Text says up to
-    # 10,000 at 750 C and order 800 at 1000 C; the formula gives about
-    # 8,900 and 630.
-    s750, s1000 = supersaturation(750.0), supersaturation(1000.0)
-    print(f"(2) S(750 C) = {s750:,.0f} (text: as large as 10,000); "
-          f"S(1000 C) = {s1000:,.0f} (text: order 800)")
-    assert 7000 < s750 < 12000
-    assert 500 < s1000 < 900
-    assert supersaturation(600.0) > s750 > supersaturation(900.0) > s1000
+    # Check 2 reproduces the section 8.9 text values: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("2")
+        # Test 2: values against the text and figure 8.38. Text says up to
+        # 10,000 at 750 C and order 800 at 1000 C; the formula gives about
+        # 8,900 and 630.
+        s750, s1000 = supersaturation(750.0), supersaturation(1000.0)
+        print(f"(2) S(750 C) = {s750:,.0f} (text: as large as 10,000); "
+              f"S(1000 C) = {s1000:,.0f} (text: order 800)")
+        assert 7000 < s750 < 12000
+        assert 500 < s1000 < 900
+        assert supersaturation(600.0) > s750 > supersaturation(900.0) > s1000
 
     check("3")
     # Test 3: the tau example. 100 keV phosphorus, Q = 5e13, R_p = 127
@@ -246,15 +252,18 @@ def _selftest(check=lambda label: None):
     assert abs(pref_tau - 3.08e-15) / 3.08e-15 < 0.01
     assert abs((E_B_EV + E_M_EV) - 3.57) < 1e-12
 
-    check("4")
-    # Test 4: tau against figure 8.40. Minutes at 800 C, under a second
-    # at 1000 C.
-    t800 = tau_enhanced_s(800.0, rp_cm, 5e13)
-    t1000 = tau_enhanced_s(1000.0, rp_cm, 5e13)
-    print(f"(4) tau(800 C) = {t800:.0f} s (about 3 min); "
-          f"tau(1000 C) = {t1000:.2f} s")
-    assert 120.0 < t800 < 260.0
-    assert 0.3 < t1000 < 0.6
+    # Check 4 reproduces the section 8.9 text values: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("4")
+        # Test 4: tau against figure 8.40. Minutes at 800 C, under a second
+        # at 1000 C.
+        t800 = tau_enhanced_s(800.0, rp_cm, 5e13)
+        t1000 = tau_enhanced_s(1000.0, rp_cm, 5e13)
+        print(f"(4) tau(800 C) = {t800:.0f} s (about 3 min); "
+              f"tau(1000 C) = {t1000:.2f} s")
+        assert 120.0 < t800 < 260.0
+        assert 0.3 < t1000 < 0.6
 
     check("5")
     # Test 5: tau is linear in dose. Key point 8.

@@ -19,7 +19,7 @@ and Griffin, *Integrated Circuit Fabrication: Science and Technology*
 
 | Convention | Basis |
 | --- | --- |
-| Boltzmann constant 8.617e-5 eV/K (`K_B_EV`); kelvin as Celsius plus 273 (`KELVIN_OFFSET_BOOK`, diffusivity.py) | The book's own arithmetic: the Table 7.3 example writes k(1000 + 273). Computed values land about one percent under printed examples; self-tests allow 2.5 percent. |
+| Constants modes (I2, `constants.py`): default `exact`, k_B = 8.617333262e-5 eV/K and kelvin = Celsius + 273.15; `book_examples`, k_B = 8.617e-5 eV/K and Celsius + 273, used only by checks that reproduce a printed example (D-4, D-12) | `exact`: CODATA 2022 (codata2022 p1). `book_examples`: the book's own arithmetic, the Table 7.3 example writes k(1000 + 273); book-mode values land about one percent under printed examples and those checks allow 2.5 percent (Vol I ch05 I2). Every self-test prints its mode. See the constants.py ledger |
 | Depth in um on grids; factor 1e-4 converts to cm at integrals and diffusion | Checked by dose round trips in every module that integrates. |
 | numpy 2.x required | The code uses np.trapezoid. scipy appears only in the extrinsic.py self-test, as the reference erfc for eq 7.26. |
 | Interpolation is log-log inside tabulated ranges; extrapolation refused | Keeps every returned value between printed table entries. |
@@ -131,6 +131,21 @@ energy and damage model appear with each run in range_tables.py.
 
 ## Ledger by module
 
+### constants.py and adapters.py (milestone I2)
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| k_B, mode `exact` (default) | 8.617333262e-5 eV/K | codata2022 p1 (CODATA 2022 card); registry `fund.kB.eV_K.exact`, VERIFIED (read 2026-12-02) | verified in print (registry verified-image) |
+| T0, mode `exact` | 273.15 K | Vol I ch01 tab:suite:modes; registry `fund.T0.exact`, UNVERIFIED | second-hand |
+| k_B, mode `book_examples` | 8.617e-5 eV/K | plummer2023icf (registry `fund.kB.eV_K.book`, VERIFIED, seen on ICF p612) via Vol I ch01 tab:suite:modes | verified in print (registry verified-image) |
+| T0, mode `book_examples` | 273.0 K | Vol I ch01 tab:suite:modes; registry `fund.T0.book`, UNVERIFIED (the ICF Table 7.3 example writes k(1000 + 273), see diffusivity.py ledger) | second-hand |
+| Book tolerance on printed examples | 2.5 % | Vol I ch05 row I2; class T3 (specs/README.md) | design choice |
+| As at 1000 C, 1e18, book mode | 2.64e-16 + 1.15e-15 = 1.41e-15 cm^2/s against printed 2.67e-16 + 1.17e-15 = 1.43e-15 | plummer2023icf Table 7.3 example p.333 (registry `diff.icf.example.As.1e18`, verified-image); tests `test_book_example_*`, regression `test_book_mode_repo_result_regression_*` | verified in print (printed values); regression (repo digits) |
+| As at 1000 C, exact mode | 1.4231e-15 cm^2/s (benchmark 1.42e-15, class T2) | own calc tcad-plan `figures/src/ch02_ch03_checks.py` prints 1.4231e-15 with the two As terms of ICF Table 7.3 | own calculation |
+| ICF boron D, book vs exact | -0.67 % at 800 C, -0.50 % at 1000 C (benchmarks -0.7 %, -0.5 %, class T2) | own calc tcad-plan `figures/src/ch02_ch03_checks.py` (ratios 0.9933, 0.9950) | own calculation |
+| Mode selection, mixing refused, `devsim_parity` refused | `with constants.mode(name):`; default `exact` | specs/I2_constants_modes.md Interface; D-12 | design choice |
+
+
 ### moments.py
 
 | Item | Source | Verified against |
@@ -192,7 +207,7 @@ energy and damage model appear with each run in range_tables.py.
 | Arrhenius form | Eq 7.46 | Table 7.3 example |
 | N-type and P-type effective D; intrinsic limit | Eqs 7.43 and 7.44; eq 7.45 | Reduction to the component sum at ratio 1 |
 | Component prefactors and activation energies | Table 7.3, transcribed verbatim | All six species and all eight rows match. Printed pair 2.67e-16 + 1.17e-15 = 1.43e-15; extrinsic 1.66e-14 |
-| Kelvin convention, Celsius plus 273 | The Table 7.3 example writes the exponent denominator literally as k(1000 + 273) | Confirmed in the source, so the one percent offset this project carries is the book's own arithmetic |
+| Kelvin convention: constants.py mode (I2); `book_examples` is Celsius plus 273 | The Table 7.3 example writes the exponent denominator literally as k(1000 + 273) | Confirmed in the source, so the one percent offset of `book_examples` is the book's own arithmetic; checks 2-5 and 10 run in that mode (D-12), the rest in `exact` |
 | Single-Arrhenius intrinsic fits | Table 7.2, transcribed verbatim | All six species match. The book's own 7.2 against 7.3 cross-check, 3.4 percent |
 | ni = 7.14e18 cm-3 at 1000 C | Tables 7.2 and 7.3 | The single sourced ni value |
 | Carrier ratio, max(C, ni) / ni | Table 7.3 example arithmetic | Ratio 14.0 for 1e20 doping |
@@ -263,7 +278,7 @@ energy and damage model appear with each run in range_tables.py.
 | Boron solid solubility 2.5e20 at 950 C | the text, the only solubility value printed | Named constant, no general table |
 | Predeposition answers: 5.5 s, Dt = 2.3e-14 | the text | Computed 5.53 s, 2.324e-14 |
 | D = 1.5e-13 at 1100 C and 4.2e-15 at 950 C | The book's figure 7.14 readings | Table 7.2 lands 5.3 and 10.2 percent under them; both gaps measured by the self-test |
-| Intrinsic D not valid at solid solubility | The book's own the text parenthetical | Now sized rather than only noted. ni_intrinsic gives 5.32e18 at 950 C, so boron at solid solubility sits 47 times above it, eq 7.44 raises D by 45 times at the surface, and rerunning the predeposition through the eq 7.42 solver delivers the printed dose in 0.110 s against the intrinsic 5.5. The example's own conclusion hardens by a factor of 50 (test 8). The intrinsic path is unchanged, so the printed arithmetic still reproduces |
+| Intrinsic D not valid at solid solubility | The book's own the text parenthetical | Now sized rather than only noted. ni_intrinsic gives 5.32e18 at 950 C, so boron at solid solubility sits 47 times above it, eq 7.44 raises D by 45 times at the surface, and rerunning the predeposition through the eq 7.42 solver delivers the printed dose in 0.109 s (0.110 s before I2, book constants) against the intrinsic 5.5. The example's own conclusion hardens by a factor of 50 (test 8). The intrinsic path is unchanged, so the printed arithmetic still reproduces |
 
 ### electrical.py
 
@@ -471,9 +486,10 @@ This is an extrapolation and is labelled one everywhere it appears.
 Morin and Maita fit measurements below 700 K; the process window here
 is 1073 to 1473 K. Two things support using it anyway: Athena applies
 the identical form at process temperature for its own diffusion
-calculations, and the result lands within 0.9 percent of the single
-value ICF prints, inside the kelvin-rounding band this project already
-carries. That one anchor is the entire available validation, and the
+calculations, and the result lands within 0.8 percent of the single
+value ICF prints (exact constants, 7.082e18; 0.9 percent, 7.074e18, with
+the book's T + 273 and 8.617e-5), inside the kelvin-rounding band this
+project already carries. That one anchor is the entire available validation, and the
 self-test asserts it.
 
 Nothing that reproduces a printed answer depends on it. The pinned

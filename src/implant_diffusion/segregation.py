@@ -50,6 +50,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import constants
+
 # Eq 7.50. m = C_Si / C_SiO2, so m below one pulls dopant
 # into the oxide and m above one holds it in the silicon. The book
 # gives these as approximate and notes they are usually temperature
@@ -332,6 +334,7 @@ def diffuse_with_moving_interface(x_um, c0_cm3, d_cm2s, time_s, species,
 # phosphorus asymmetry.
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
+    print(constants.banner())  # I2: every run names its constants mode
     from .diffusivity import intrinsic_diffusivity
     from .solver import diffuse
 

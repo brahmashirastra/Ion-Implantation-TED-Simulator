@@ -34,10 +34,11 @@ reproducing the printed answer is what verifies this module. Exact
 charge neutrality, Athena eq 3-6, is carrier_concentration. The two
 agree away from ni and differ by 62 percent right at n = ni.
 
-Temperature convention. The book writes kelvin as Celsius plus 273
-and rounds Boltzmann near 8.62e-5 eV/K. This module keeps plus 273
-but uses 8.617e-5, landing about 1 percent under printed values.
-Self-tests allow 2.5 percent.
+Temperature convention (milestone I2). Constants come from constants.py
+through adapters.py. The default mode `exact` uses T + 273.15 and
+k_B = 8.617333262e-5 eV/K. The mode `book_examples` uses the book's own
+arithmetic, T + 273 and 8.617e-5, and is used only by checks that
+reproduce a printed example; they allow 2.5 percent (D-4, D-12).
 
 Units: Celsius at the interfaces, D in cm^2/s, concentrations cm^-3.
 """
@@ -46,8 +47,9 @@ from __future__ import annotations
 
 import math
 
-K_B_EV = 8.617e-5          # Boltzmann constant, eV/K
-KELVIN_OFFSET_BOOK = 273.0  # kelvin = Celsius + 273, the book's convention (PROVENANCE Conventions)
+from . import constants
+from .adapters import celsius_to_kelvin, kt_ev
+
 NI_1000C = 7.14e18         # ni at 1000 C, cm^-3 (Table 7.2, worked example)
 
 # Table 7.3, transcribed verbatim. Each entry is (prefactor cm^2/s,
@@ -81,8 +83,8 @@ TABLE_7_2 = {
 }
 
 def arrhenius(d0_cm2s, ea_ev, temp_c):
-    """Eq 7.46: D = D(0) exp(-D(E)/kT), with T = Celsius + 273."""
-    return d0_cm2s * math.exp(-ea_ev / (K_B_EV * (temp_c + KELVIN_OFFSET_BOOK)))
+    """Eq 7.46: D = D(0) exp(-D(E)/kT); kT from the active constants mode (adapters.kt_ev)."""
+    return d0_cm2s * math.exp(-ea_ev / kt_ev(temp_c))
 
 def _component(species, key, temp_c):
     """One Table 7.3 component at temperature, or 0 if not printed."""
@@ -170,8 +172,8 @@ def ni_intrinsic(temp_c, params=NI_MORIN_MAITA):
     That single anchor is the only check available. Test 8 asserts it.
     """
     ni0, nie, nipow = params
-    t_k = float(temp_c) + KELVIN_OFFSET_BOOK
-    return ni0 * math.exp(-nie / (K_B_EV * t_k)) * t_k ** nipow
+    t_k = celsius_to_kelvin(temp_c)
+    return ni0 * math.exp(-nie / kt_ev(temp_c)) * t_k ** nipow
 
 
 def carrier_concentration(net_doping_cm3, ni_cm3):
@@ -201,6 +203,7 @@ def carrier_ratio(net_doping_cm3, ni_cm3):
 # Self-tests. Targets are printed numbers wherever one exists.
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
+    print(constants.banner())  # I2: every run names its constants mode
     tc = 1000.0
 
     check("1")
@@ -215,47 +218,50 @@ def _selftest(check=lambda label: None):
             assert abs(a - b) / b < 1e-12, (sp, t)
     print("(1) Table 7.3 component sums equal Table 7.2 exactly for B, In")
 
-    check("2")
-    # Test 2: the worked example, intrinsic arsenic at 1000 C. Printed
-    # 2.67e-16 + 1.17e-15 = 1.43e-15 cm^2/s. Tolerance 2.5 percent for
-    # the rounded Boltzmann constant.
-    d0 = _component("arsenic", "D0", tc)
-    dm = _component("arsenic", "Dm", tc)
-    di = intrinsic_diffusivity("arsenic", tc)
-    print(f"(2) As intrinsic at 1000 C: {d0:.3g} + {dm:.3g} = {di:.3g} "
-          f"(book: 2.67e-16 + 1.17e-15 = 1.43e-15)")
-    assert abs(d0 - 2.67e-16) / 2.67e-16 < 0.025
-    assert abs(dm - 1.17e-15) / 1.17e-15 < 0.025
-    assert abs(di - 1.43e-15) / 1.43e-15 < 0.025
+    # Checks 2-5 reproduce the printed Table 7.3 example: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("2")
+        # Test 2: the worked example, intrinsic arsenic at 1000 C. Printed
+        # 2.67e-16 + 1.17e-15 = 1.43e-15 cm^2/s. Tolerance 2.5 percent for
+        # the rounded Boltzmann constant.
+        d0 = _component("arsenic", "D0", tc)
+        dm = _component("arsenic", "Dm", tc)
+        di = intrinsic_diffusivity("arsenic", tc)
+        print(f"(2) As intrinsic at 1000 C: {d0:.3g} + {dm:.3g} = {di:.3g} "
+              f"(book: 2.67e-16 + 1.17e-15 = 1.43e-15)")
+        assert abs(d0 - 2.67e-16) / 2.67e-16 < 0.025
+        assert abs(dm - 1.17e-15) / 1.17e-15 < 0.025
+        assert abs(di - 1.43e-15) / 1.43e-15 < 0.025
 
-    check("3")
-    # Test 3: the cross-check the example itself makes. Table 7.2
-    # arsenic at 1000 C, printed 1.48e-15. The two tables should land
-    # within a few percent; the printed numbers differ by 3.4 percent.
-    d72 = lumped_intrinsic("arsenic", tc)
-    print(f"(3) As Table 7.2 fit at 1000 C: {d72:.3g} (book: 1.48e-15); "
-          f"7.3 vs 7.2 differ by {abs(di - d72) / d72:.1%}")
-    assert abs(d72 - 1.48e-15) / 1.48e-15 < 0.025
-    assert abs(di - d72) / d72 < 0.06
+        check("3")
+        # Test 3: the cross-check the example itself makes. Table 7.2
+        # arsenic at 1000 C, printed 1.48e-15. The two tables should land
+        # within a few percent; the printed numbers differ by 3.4 percent.
+        d72 = lumped_intrinsic("arsenic", tc)
+        print(f"(3) As Table 7.2 fit at 1000 C: {d72:.3g} (book: 1.48e-15); "
+              f"7.3 vs 7.2 differ by {abs(di - d72) / d72:.1%}")
+        assert abs(d72 - 1.48e-15) / 1.48e-15 < 0.025
+        assert abs(di - d72) / d72 < 0.06
 
-    check("4")
-    # Test 4: extrinsic case from the same example. Doping 1e20 against
-    # ni = 7.14e18 gives ratio 14.0 and a printed 1.66e-14, roughly ten
-    # times the intrinsic value.
-    r = example_carrier_ratio(1e20, NI_1000C)
-    dx = effective_diffusivity("arsenic", tc, r)
-    print(f"(4) As at 1e20 doping: ratio {r:.2f}, D = {dx:.3g} "
-          f"(book: 1.66e-14, tenfold higher)")
-    assert abs(r - 1e20 / 7.14e18) < 1e-9
-    assert abs(dx - 1.66e-14) / 1.66e-14 < 0.025
-    assert 8.0 < dx / di < 13.0
+        check("4")
+        # Test 4: extrinsic case from the same example. Doping 1e20 against
+        # ni = 7.14e18 gives ratio 14.0 and a printed 1.66e-14, roughly ten
+        # times the intrinsic value.
+        r = example_carrier_ratio(1e20, NI_1000C)
+        dx = effective_diffusivity("arsenic", tc, r)
+        print(f"(4) As at 1e20 doping: ratio {r:.2f}, D = {dx:.3g} "
+              f"(book: 1.66e-14, tenfold higher)")
+        assert abs(r - 1e20 / 7.14e18) < 1e-9
+        assert abs(dx - 1.66e-14) / 1.66e-14 < 0.025
+        assert 8.0 < dx / di < 13.0
 
-    check("5")
-    # Test 5: below ni the example convention should give the intrinsic value.
-    r_low = example_carrier_ratio(1e18, NI_1000C)
-    d_low = effective_diffusivity("arsenic", tc, r_low)
-    assert r_low == 1.0 and abs(d_low - di) / di < 1e-12
-    print("(5) 1e18 doping below ni: ratio 1, D equals intrinsic")
+        check("5")
+        # Test 5: below ni the example convention should give the intrinsic value.
+        r_low = example_carrier_ratio(1e18, NI_1000C)
+        d_low = effective_diffusivity("arsenic", tc, r_low)
+        assert r_low == 1.0 and abs(d_low - di) / di < 1e-12
+        print("(5) 1e18 doping below ni: ratio 1, D equals intrinsic")
 
     check("6")
     # Test 6: phosphorus carries the doubly charged term in eq 7.43, so
@@ -313,15 +319,18 @@ def _selftest(check=lambda label: None):
           f"far from ni and exceeds it by {(at_ni - 1) * 100:.0f}% at "
           f"exactly n = ni")
 
-    check("10")
-    # Test 10: swapping exact neutrality into the worked example should
-    # not push the answer outside the tolerance the example already
-    # carries. That is what lets both rules coexist.
-    dx_exact = effective_diffusivity("arsenic", tc,
-                                     carrier_ratio(1e20, NI_1000C))
-    print(f"(10) Worked example with exact neutrality: {dx_exact:.3e} "
-          f"against printed 1.66e-14")
-    assert abs(dx_exact - 1.66e-14) / 1.66e-14 < 0.025
+    # Check 10 reproduces the printed extrinsic example: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("10")
+        # Test 10: swapping exact neutrality into the worked example should
+        # not push the answer outside the tolerance the example already
+        # carries. That is what lets both rules coexist.
+        dx_exact = effective_diffusivity("arsenic", tc,
+                                         carrier_ratio(1e20, NI_1000C))
+        print(f"(10) Worked example with exact neutrality: {dx_exact:.3e} "
+              f"against printed 1.66e-14")
+        assert abs(dx_exact - 1.66e-14) / 1.66e-14 < 0.025
 
     print("self-test OK: eqs 7.43-7.46 and Tables 7.2/7.3 reproduce the "
           "book's worked example and figure ordering")

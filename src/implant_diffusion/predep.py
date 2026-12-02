@@ -56,6 +56,8 @@ import math
 
 import numpy as np
 
+from . import constants
+
 B_SOLID_SOLUBILITY_950C = 2.5e20   # cm^-3, boron, section 7.5 (approximate)
 
 _ERFC = np.vectorize(math.erfc)
@@ -130,6 +132,7 @@ def junction_depth_um(dt_cm2, surface_cm3, background_cm3):
 # cannot accumulate down the chain.
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
+    print(constants.banner())  # I2: every run names its constants mode
     from .diffusivity import lumped_intrinsic
     from .extrinsic import diffuse_variable
 
@@ -156,17 +159,20 @@ def _selftest(check=lambda label: None):
     print(f"(2) drive-in Dt = {dt_di:.3e} cm^2 (book: 3.7e-9)")
     assert abs(dt_di - DT_DI) / DT_DI < 0.025
 
-    check("3")
-    # Test 3: drive-in time at 1100 C from the printed budget and the
-    # printed diffusivity. Printed 6.8 hours. Table 7.2 lands about 5
-    # percent under the figure reading.
-    t_di_h = DT_DI / D_1100 / 3600.0
-    d_tab = lumped_intrinsic("boron", 1100.0)
-    print(f"(3) drive-in time {t_di_h:.2f} h (book: 6.8); Table 7.2 "
-          f"gives D = {d_tab:.3g} vs figure reading 1.5e-13 "
-          f"({abs(d_tab - D_1100) / D_1100:.1%} apart)")
-    assert abs(t_di_h - 6.8) / 6.8 < 0.025
-    assert abs(d_tab - D_1100) / D_1100 < 0.08
+    # Check 3 compares with the example's printed figure reading: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("3")
+        # Test 3: drive-in time at 1100 C from the printed budget and the
+        # printed diffusivity. Printed 6.8 hours. Table 7.2 lands about 5
+        # percent under the figure reading.
+        t_di_h = DT_DI / D_1100 / 3600.0
+        d_tab = lumped_intrinsic("boron", 1100.0)
+        print(f"(3) drive-in time {t_di_h:.2f} h (book: 6.8); Table 7.2 "
+              f"gives D = {d_tab:.3g} vs figure reading 1.5e-13 "
+              f"({abs(d_tab - D_1100) / D_1100:.1%} apart)")
+        assert abs(t_di_h - 6.8) / 6.8 < 0.025
+        assert abs(d_tab - D_1100) / D_1100 < 0.08
 
     check("4")
     # Test 4: dose behind the drive-in, Q = Cs sqrt(pi Dt). Printed
@@ -177,23 +183,26 @@ def _selftest(check=lambda label: None):
     assert abs(drivein_surface_cm3(q, DT_DI) - CS_IRVIN) \
         / CS_IRVIN < 1e-12
 
-    check("5")
-    # Test 5: predeposition design at 950 C. Printed 5.5 sec at
-    # Dt = 2.3e-14 cm^2. That is far below the drive-in budget, which
-    # is what justifies calling it a delta function. Table 7.2 lands
-    # about 10 percent under the figure reading here.
-    t_pre = predep_time_s(Q_WELL, B_SOLID_SOLUBILITY_950C, D_950)
-    dt_pre = predep_dt_cm2(Q_WELL, B_SOLID_SOLUBILITY_950C)
-    d_tab9 = lumped_intrinsic("boron", 950.0)
-    print(f"(5) predep time {t_pre:.2f} s (book: 5.5), "
-          f"Dt = {dt_pre:.3e} (book: 2.3e-14), ratio to drive-in "
-          f"{dt_pre / DT_DI:.1e}; Table 7.2 gives D = {d_tab9:.3g} vs "
-          f"figure reading 4.2e-15 "
-          f"({abs(d_tab9 - D_950) / D_950:.1%} apart)")
-    assert abs(t_pre - 5.5) / 5.5 < 0.015
-    assert abs(dt_pre - 2.3e-14) / 2.3e-14 < 0.015
-    assert dt_pre / DT_DI < 1e-4
-    assert abs(d_tab9 - D_950) / D_950 < 0.13
+    # Check 5 compares with the example's printed figure reading: book_examples constants (I2, D-12).
+    with constants.mode("book_examples"):
+        print(constants.banner())
+        check("5")
+        # Test 5: predeposition design at 950 C. Printed 5.5 sec at
+        # Dt = 2.3e-14 cm^2. That is far below the drive-in budget, which
+        # is what justifies calling it a delta function. Table 7.2 lands
+        # about 10 percent under the figure reading here.
+        t_pre = predep_time_s(Q_WELL, B_SOLID_SOLUBILITY_950C, D_950)
+        dt_pre = predep_dt_cm2(Q_WELL, B_SOLID_SOLUBILITY_950C)
+        d_tab9 = lumped_intrinsic("boron", 950.0)
+        print(f"(5) predep time {t_pre:.2f} s (book: 5.5), "
+              f"Dt = {dt_pre:.3e} (book: 2.3e-14), ratio to drive-in "
+              f"{dt_pre / DT_DI:.1e}; Table 7.2 gives D = {d_tab9:.3g} vs "
+              f"figure reading 4.2e-15 "
+              f"({abs(d_tab9 - D_950) / D_950:.1%} apart)")
+        assert abs(t_pre - 5.5) / 5.5 < 0.015
+        assert abs(dt_pre - 2.3e-14) / 2.3e-14 < 0.015
+        assert dt_pre / DT_DI < 1e-4
+        assert abs(d_tab9 - D_950) / D_950 < 0.13
 
     check("6")
     # Test 6: eq 7.15 inverts consistently. A profile built from the
