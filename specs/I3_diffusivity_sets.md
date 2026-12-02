@@ -1,6 +1,5 @@
 Milestone: I3
-Status: draft
-
+Status: implemented
 # diffusivity: named sets `icf` (default), `fair1981`, `fahey1989_suprem`, Haddara overlay
 
 ## Purpose
@@ -83,3 +82,18 @@ Exact constants (`T+273.15`, `k_B=8.617333e-5`), intrinsic, unless noted.
 - T-I3-2 (proposed new register entry): Fahey P D0 is 3.84 in Vol I ch03 tab:imp:dsets but "as Fair" (3.85) in appB tab:b-diff; both rows kept; needs a read of fahey1989 Table IV.
 - T-I3-3: the valid temperature range of the Haddara P low-T fit is not given in Vol I; refusal bounds for it are missing.
 - Fair D0 values, all Fahey values and the Haddara B energy are registry `unverified`.
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-05, C-27, C-21, C-30, C-06: as listed; default `icf`.
+- T-I3-1: own-calc D values and ratios take class T2.
+- T-I3-2: settled by the maintainer (2026-12-01, "use the published one, 3.84"), D-2, register C-45: `fahey1989_suprem` P D0 = 3.84.
+- T-I3-3: the Haddara overlay refuses outside the temperature range read on the paper's page; until that page is read in the I3 task, only the boron overlay is enabled and the P low-T fit is not exposed (D-7).
+- Unverified registry values (Fair D0, Fahey, Haddara energy) are labelled second-hand in PROVENANCE; tests assert T1 against the registry digits, not a verification claim.
+
+## Implementation (2026-12-02)
+- `src/implant_diffusion/diffusivity.py`: frozen `DiffusivitySet` objects in `DIFFUSIVITY_SETS` (`icf` default, `fair1981`, `fahey1989_suprem` with P D0 3.84 per D-2, `haddara2000` boron only per D-7); `get_set`, `set_banner`; `intrinsic_diffusivity`, `effective_diffusivity` and `_component` take `set=`. Refusals raise `DiffusivitySetError` (unknown set, species absent, Haddara boron outside 850-1000 C, Haddara carrier ratio other than 1) or TypeError (anything but one set name). P has three terms in every set that carries it; Table 7.2 stays a cross-check table, not a set. `TABLE_7_3` is the icf table for extrinsic.py and predep.py.
+- Tests: `tests/test_diffusivity_sets.py` (all spec test names, plus registry-digit T1 checks, species-absent and intrinsic-only refusals, `TABLE_7_3` identity). Skip: `test_haddara_phosphorus_over_icf_1000C`, open T-I3-3 / D-7 / C-30 (the paper's text gives no P low-T range; pages read, see D-13).
+- Expected values reproduced by running tcad-plan `figures/src/ch02_ch03_checks.py` and `figures/src/F7_diffusivity.py` (read-only copies with local paths). No numeric legacy output changes; self-tests print the set name.
+- Status words in PROVENANCE follow the registry's current verification (D-14). Decisions: D-13, D-14.

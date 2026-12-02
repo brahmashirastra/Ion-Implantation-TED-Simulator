@@ -1,6 +1,5 @@
 Milestone: I5
-Status: draft
-
+Status: implemented
 # lateral: 2D masked implant with Furukawa-style erfc and typed lateral parameter
 
 ## Purpose
@@ -61,3 +60,19 @@ Add `lateral.py`: the separable 2D masked-implant model (depth profile times a l
 - T-I5-2: Hobler sigma_x at z'=1: B 100 = 90, P 50 = 23.5, P 100 = 40.1, As 100 = 17.5 nm; Hobler Rp(100 keV): B 0.313, P 0.129, As 0.0676 um (appB tab:b-ted, "own calc on transcribed coefficients", no script, second reader pending). Not benchmarks until a script and a second reading exist; Tables 3, 4, 6 not copied.
 - T-I5-3: tolerance for the decades row not stated.
 - The 31 nm "dR_perp" of the blueprint has no source; it is not a parameter of this spec, only the flagged placeholder input of the F9 figure.
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-13 and C-41: settled (D-5). The Gibbons lateral column is 1.425-1.430 x Furukawa <dX> for P at 40, 60, 100 keV (sqrt 2 within 1.1 %; gibbons1975_si_sheets p24 read from the page image 2026-12-02), so Gibbons gives the radial dR_perp; the Cartesian sigma in the erfc is dR_perp/sqrt(2) (Furukawa p.142). Default lateral source: Gibbons column / sqrt(2); Hobler is a named alternative only after a second reading of its Tables 3, 4, 6 (not part of I5 acceptance).
+- C-42: SRIM lateral numbers not used.
+- T-I5-1: Furukawa interpolation is linear between table energies with refusal outside them; own calculation tcad-plan `figures/src/lateral_spread.py` gives 21.2 nm (x sqrt2 30.0 nm); tolerance T2.
+- T-I5-2: Hobler numbers stay a printed cross-check (second-hand coefficients), not asserted.
+- T-I5-3: decades row T2.
+- The 31 nm blueprint value is Gibbons' radial 30.4 nm; it is never used as a Cartesian sigma.
+
+## Implementation (2026-12-02)
+- `src/implant_diffusion/lateral.py`: `lateral_factor(x_um, *, sigma_x=None, dR_perp=None, source, a_um=None, tilt_deg=0.0)` (eq 1, or eq 2 with `a_um`) returns (factor, info); info carries source, keyword, `sigma_x_um`, `dR_perp_um`, status word and warnings (`status: placeholder ...` for a placeholder, for the I9 sidecar). `masked_implant_2d` (C1D(y) x factor), `resolve_sigma_x`, `lateral_distance_um` (eq 1 inverted). Sources: `gibbons1975` (default, `DEFAULT_LATERAL_SOURCE`; supplies dR_perp; 16 registry rows, log-log between 20-150 keV), `furukawa1972` (sigma_x, Table I(a), linear between table energies), `hobler1987` (sigma_x at a caller z', second-hand, cross-check), `placeholder` (either keyword, flagged). `lateral_parameter(source, species, E, z_over_rp=None)` returns the keyword a table supplies. Refusals: both or neither keyword, wrong keyword for the source, unknown source, non-positive value, energy outside a table, Hobler outside 10-300 keV or sigma_x <= 0, tilt != 0. `source` has no default (D-19).
+- Tests: `tests/test_masking.py::test_mask_edge_is_half_peak`, `::test_lateral_decades_scale_linearly_with_dRperp` (T2, runs: T-I5-3 resolved); `tests/test_lateral.py::test_opening_dose_conserved`, `::test_sigma_x_vs_dRperp_not_interchangeable`, `::test_placeholder_flag_in_output`, `::test_furukawa_table_values_p_40_60_100keV`, `::test_furukawa_interp_p50keV_21p2nm` (T2, runs: T-I5-1 resolved), `::test_gibbons_default_source_values_and_range`, `::test_hobler_negative_sigma_refused`; `::test_hobler_sigma_x_z1_appB_values` skipped (T-I5-2, C-41).
+- Numbers reproduced: Furukawa P 50 keV 21.2 nm (x sqrt2 29.98 nm); decades 39.73 / 72.12 / 95.80 nm for the 31 nm placeholder; Hobler B 100 keV z'=2 -13.3 nm refused; Hobler z'=1 cross-check 90.4 / 23.5 / 40.1 / 17.5 nm (not asserted). Gibbons P 40 / 60 keV interpolated 0.02513 / 0.03570 um against the sheet's 0.0250 / 0.0356 (D-19).
+- Decisions: D-19. Legacy printed output byte-identical (no legacy module changed).

@@ -1,0 +1,24 @@
+# Cold anneal of the Fig. 8.35 pair (Vol I ch03 sec:imp:recipes, schema 1.0 as printed there).
+# Implant conditions are the repository's stand-ins for the Fig. 8.35 experiment: the book does not print
+# them (PROVENANCE.md, "Stated values and stand-ins"). conditions.grid is the self-test grid of
+# ted_anneal.py (repository-specific conditions key, D-22).
+recipe_version: "1.0"
+name: example_b_10keV_ted
+units: {depth: um, time: s, temperature: C, dose: cm^-2, concentration: cm^-3}
+constants_mode: exact
+parameter_sets:
+  diffusivity: icf
+  ted.closed_form: icf
+  range: icf_table_8_1
+  mobility: caughey_thomas1967
+conditions:
+  substrate: {type: n, doping_cm3: 1.0e15}
+  grid: {x_min_um: 0.0, x_max_um: 0.4, points: 801}
+steps:
+  - {name: implant, kind: implant, species: boron, energy_keV: 10,
+     dose_cm2: 5.0e13, tilt_deg: 0, range_set: icf_table_8_1,
+     profile_model: gaussian}
+  - {name: cold anneal, kind: anneal, temp: 800, duration: 120,
+     ambient: inert, ted: icf_closed_form, extrinsic: false,
+     vacancy_model: frozen}
+outputs: {profile: true, sheet_resistance: true, structure: structure.h5}

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite the physics sources listed in PROVENANCE.md."
+title: "implant-diffusion-sim: ion implantation, dopant diffusion and transient enhanced diffusion in silicon"
+type: software
+authors:
+  - name: "Ion-Implantation-TED-Simulator contributors"
+version: "2.0.0.dev0"
+license: MIT
+keywords:
+  - ion implantation
+  - dopant diffusion
+  - transient enhanced diffusion
+  - silicon
+  - TCAD
+references:
+  - type: book
+    title: "Integrated Circuit Fabrication: Science and Technology"
+    authors:
+      - name: "J. D. Plummer and P. B. Griffin"
+    publisher:
+      name: Cambridge University Press
+    edition: "1st"
+    isbn: "978-1-009-30358-3"
+    doi: 10.1017/9781009303606

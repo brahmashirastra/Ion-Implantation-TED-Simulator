@@ -1,6 +1,5 @@
 Milestone: I1
-Status: draft
-
+Status: implemented
 # package and pytest port: 14 scripts into `implant_diffusion`, 13 self-test modules into pytest
 
 ## Purpose
@@ -10,7 +9,7 @@ Turn the flat repository (14 scripts, 13 self-testing modules, no pytest) into t
 None new. Every equation stays as ledgered in `PROVENANCE.md` "Ledger by module" (ICF ch. 7-8 equation numbers per module, Vol I ch03 tab:imp:modules).
 
 ## Interface
-- Layout: `src/implant_diffusion/` with the module map of Vol I ch03 sec:imp:tree (`range_tables.py` splits into `ranges.py` + `data/*.yaml`; `profiles.py` becomes `profiles/`; `figures.py` moves to `figures/`; every other module keeps its name).
+- Layout: `src/implant_diffusion/` with the module map of Vol I ch03 sec:imp:tree (`range_tables.py` splits into `ranges.py` + `data/*.yaml`; `profiles.py` becomes `profiles/`; `figures.py` moves to `figures/`; every other module keeps its name). As implemented (D-10): all 14 modules keep their names in I1; the `ranges.py` + YAML split, the `profiles/` subpackage and the `figures/` move are deferred to the milestone that next changes each module.
 - Legacy flat scripts: kept callable until I9 (Vol I ch03 docs checklist item 3 allows thin wrappers or removal).
 - Units zone: unchanged from v1 (depth um on grids, time s, concentration cm^-3, diffusivity cm^2/s; factor 1e-4 to cm at integrals) (Vol I ch01 tab:suite:units).
 - Constants: the port runs every printed-value test in the `book_examples` constants mode (Vol I ch03 sec:imp:tests); the mode switch itself is I2.
@@ -55,3 +54,11 @@ Each row: every numbered check of the module passes with its own printed toleran
 - C-10: constants mode; the port uses `book_examples` for printed-value checks (Vol I default: `exact` elsewhere, decision pending).
 - C-22: no cross-repo import (settled as architecture; decision recorded upstream as open).
 - Self-test counts above are copied from Vol I ch03; the count test must be written against the code, not against this table, if they differ (report, do not edit assertions).
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-10: settled (D-4): `exact` is the default; the port keeps `book_examples` only in tests that reproduce printed worked examples, with unchanged assertions.
+- C-22: settled: no cross-repo import.
+- Self-test counts: the count test is written against the code; any difference from the table above is reported, never edited into an assertion.
+- CI matrix: Python 3.10-3.13 (D-9).

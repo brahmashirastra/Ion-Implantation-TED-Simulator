@@ -1,6 +1,5 @@
 Milestone: I8
-Status: draft
-
+Status: implemented
 # electrical: Caughey-Thomas (legacy default, clamped at 1e20) and Masetti as named mobility sets
 
 ## Purpose
@@ -61,3 +60,18 @@ Make mobility a named set in `electrical.py`: `caughey_thomas1967` (legacy defau
 - T-I8-1: tolerances for the Masetti and CT-at-1e18 own-calc rows not stated in Vol I.
 - T-I8-2: Masetti validity range / clamp not given in Vol I; no bound is applied until the maintainer sets one.
 - C-11, C-31: doping above 1e20 is outside the project's validity (`PROVENANCE.md` "Where the doping limits apply").
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-07: settled for this repo (D-6): Masetti boron alpha 0.719 and p_c 9.23e16 are labelled `own calculation` (inferred from the printed 160.3 because the print is blotted); B C_s 6.10e20 and As C_s 3.43e20 as listed.
+- T-I8-1: Masetti and CT-at-1e18 rows take T2.
+- T-I8-2 (D-6): no clamp on Masetti; a warning above 1e20 cm^-3 (project validity, C-11/C-31), same threshold as the CT clamp.
+- Default model stays `caughey_thomas1967`.
+
+## Implementation (2026-12-02)
+- Code: `electrical.py`: `mobility(species_or_carrier, N, model=)` returns `MobilityResult` (mu_cm2Vs, model, carrier, row, warnings); `mobility_model()` gives a named callable for `sheet_resistance_ohm_sq` (unchanged); `MASETTI_1983` rows B, As, P; `DEFAULT_MOBILITY_MODEL = "caughey_thomas1967"`; `MobilityWarning` above 1e20 cm^-3 (CT clamped, Masetti not); `mobility_banner()` printed by the self-test. The legacy `caughey_thomas_mobility` is unchanged apart from a `.model` attribute.
+- Decisions: D-23 (result type, named callable, Masetti "p" = boron row, antimony and indium refused under Masetti, competing C_s not carried, warnings returned as sidecar text, banner line).
+- Tests: `tests/test_mobility.py` (the eight listed tests, none skipped: the Acceptance sets T2 for T-I8-1, plus `test_mobility_refusals` and `test_named_models_in_sheet_resistance`); `tests/test_electrical.py` checks 1-9 unchanged.
+- Numbers (own calculation, this module, agreeing with `figures/src/F14_mobility.py` to the quoted digits): CT 1e15 n 1280.394, p 476.598; CT 1e18 holes 96.451, electrons 248.345; Masetti 1e18 holes 160.312, As 283.783, P 276.962; Masetti / CT holes 1.6621 (-39.84 %); low-N limits at 1e10: 470.498, 1416.976, 1413.985. Well-design layer: CT 866.5 ohm/sq (printed 900), Masetti 570.6 ohm/sq (reported, not asserted).
+- Legacy printed output: one added banner line in electrical.py (listed in D-23); nothing else changed. The sidecar field `parameter_sets.mobility` is written in I9.

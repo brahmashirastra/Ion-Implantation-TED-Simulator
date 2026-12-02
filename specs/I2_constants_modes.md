@@ -1,6 +1,5 @@
 Milestone: I2
-Status: draft
-
+Status: implemented
 # constants: `exact` default and `book_examples` mode
 
 ## Purpose
@@ -54,3 +53,16 @@ Replace the hard-wired `T+273.0` and `k_B=8.617e-5` (repo `diffusivity.py` `K_B_
 - C-10 (open, decision): Vol I default `exact`, `book_examples` only for tests reproducing printed examples; awaiting maintainer confirmation.
 - T-I2-1: tolerance for the exact-mode 1.42e-15 row and the -0.7 % / -0.5 % rows is not stated in Vol I; spec cannot be accepted until the maintainer sets it.
 - Registry rows for k_B and T0 are `unverified` (CODATA web values not page-checked); status stays second-hand.
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-10: settled (D-4), `exact` default (kB 8.617333262e-5 eV/K, T + 273.15; CODATA 2022 card, codata2022 p1, read 2026-12-02: registry rows now verified-image).
+- T-I2-1: exact-mode 1.42e-15 row and the -0.7 % / -0.5 % rows take class T2 (quoted digits); the book row keeps Vol I's 2.5 % (T3).
+
+## Implementation (2026-12-02)
+- `src/implant_diffusion/constants.py`: frozen `ConstantsSet` for `exact` (default) and `book_examples`; `resolve`, `active`, the run block `with constants.mode(name):` (another mode inside it raises: mixing refused), `banner()`, `sidecar_block()` for I9. `devsim_parity` and unknown names raise `ConstantsModeError`.
+- `src/implant_diffusion/adapters.py`: `celsius_to_kelvin`, `kt_ev` (kelvin only here). `diffusivity.arrhenius`, `diffusivity.ni_intrinsic` and `ted._kT` use them; `K_B_EV` and `KELVIN_OFFSET_BOOK` are gone.
+- Legacy checks that reproduce a printed example run in `book_examples` (diffusivity 2-5 and 10, ted 2 and 4, predep 3 and 5); their output is unchanged. Every other legacy line that moved under the default is listed in DECISIONS D-12. Every self-test that uses temperature prints the mode.
+- Tests: `tests/test_constants.py` (default, refusals, mixing, locked values, adapters, banner and sidecar, book vs exact -0.7 % / -0.5 % T2); `tests/test_diffusivity.py::test_book_example_as_1000C_total_1p43e_15`, `::test_book_example_as_terms_2p67e_16_1p17e_15` (T3), `::test_book_mode_repo_result_regression_2p64e_16_1p15e_15` (regression), `::test_exact_mode_as_1000C_1p42e_15` (T2); `tests/test_hygiene.py::test_kb_and_kelvin_offset_only_in_constants_module`. Python test names use `_` for the spec's `-` (`1p43e_15`). `tests/test_export.py::test_sidecar_records_constants_mode` waits for I9.
+- Decisions: D-12.

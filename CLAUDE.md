@@ -1,5 +1,5 @@
 # Agent guide: implant and diffusion repo
-Today: ion implantation, diffusion and TED simulator (flat layout, 13 self-testing modules, no pytest yet). Future: `implant-diffusion-sim`, package `implant_diffusion` (Vol I, Table of the suite). Do not rename or restructure until milestone I1 is tasked.
+Today: ion implantation, diffusion and TED simulator, package `implant_diffusion` in `src/implant_diffusion/` (milestone I1: 14 modules, 13 self-test modules ported to pytest; distribution `implant-diffusion-sim`). Top-level `<module>.py` files are thin legacy wrappers kept until I9. Do not rename the repo.
 
 Scope boundary
 - No imports between suite repos (oxidation, implant, device); each runs standalone.
@@ -18,4 +18,4 @@ Work rules
 - `DECISIONS.md` is append-only (D-n entries); `PROVENANCE.md` traces every number.
 - Public repo: nothing personal in any file or commit.
 
-Run tests (until I1 ports them to pytest): `pip install -r requirements.txt`, then `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 $f.py || break; done`. Find code: `python3 .agent/tools/ctx.py "<task>"`.
+Run tests: `pip install -e .[dev] && ruff check . && pytest -q`. Legacy alternative: `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 $f.py || break; done`. Find code: `python3 .agent/tools/ctx.py "<task>"`.

@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout. Package versions follow MAJOR.MINOR.PATCH; no release has been tagged for 2.0 yet. The structure-file schema version is separate from the package version and is stored in the file (1.0 for 1D, 1.1 for 2D).
+
+## [Unreleased] - 2.0.0.dev0
+
+### Added
+- Package `implant_diffusion` in `src/` with `pyproject.toml`, ruff, pytest and a CI matrix (Python 3.10 to 3.13); each module's numbered self-test checks run as pytest tests, one test per check (I1).
+- Locked constants with explicit modes: `exact` (default, CODATA 2022 k_B, T + 273.15) and `book_examples` (the ICF worked-example arithmetic); the mode is printed on every run (I2).
+- Named diffusivity sets `icf` (default), `fair1981`, `fahey1989_suprem` and the `haddara2000` boron overlay; terms from two sets are never combined (I3).
+- Pearson types II and V from Ashworth eqs 13 and 16, with model names and refusals in `build_profile` (I4).
+- `lateral.py`: two-dimensional masked implant with Gibbons (default), Furukawa and Hobler lateral sources and a flagged placeholder (I5).
+- `solvers/`: graded finite-volume Crank-Nicolson solver with a backward-Euler start-up (I6).
+- Named TED sets (`icf` default, `stolk1997_E311` named but refused on evaluation) and an optional caller-supplied S(t, x) hook; the Fig. 8.35 example recipes as YAML data in `examples/` (I7).
+- Named mobility models `caughey_thomas1967` (default, clamped at 1e20 cm^-3) and `masetti1983`, returned with every result (I8).
+- `export.py`: `export_structure` writes `structure.h5` and its JSON sidecar (constants mode, parameter sets, TED provenance, warnings, dose checks; `activation = "assumed_full"` on net doping) and `read_structure` reads it back with the version, units and hash refusals; optional extra `export` (h5py) (I9).
+- `figures/make_figures.py` with a text report of what each figure plots; CI regenerates every figure from a clean checkout and diffs the report (gate V5) (I9).
+- `DECISIONS.md` (D-1 to D-26), `CITATION.cff`, this changelog.
+
+### Changed
+- `figures.py` moved from the package to `figures/make_figures.py`; it starts from matplotlib's defaults with DejaVu Sans pinned, and the committed PNGs were regenerated with it (I9).
+- README: tests run with `pytest -q` instead of the shell loop; straggle comparison stated as straggle, not variance; the oxidation repo's `thermal_history.json` and this repo's `structure.h5` described as the only coupling (I9).
+- PROVENANCE: ICF edition and PDF identified by catalogue data; constants-mode table and a Register column on the open items; Fair 1981 boron and phosphorus statements relabelled (I9).
+- The electrical self-test prints the mobility model first (I8); no other legacy printed output changed.
+
+### Removed
+- The root `figures.py` wrapper (the script is `figures/make_figures.py`).
+
+See `DECISIONS.md` for every choice and `PROVENANCE.md` for the source of every number.

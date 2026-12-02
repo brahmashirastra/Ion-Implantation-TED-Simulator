@@ -1,0 +1,34 @@
+"""Pytest port of the extrinsic.py numbered self-test (milestone I1).
+
+One test per numbered check of the legacy `__main__` block, now `implant_diffusion.extrinsic._selftest`;
+the assertions and tolerances run unchanged inside that function (see tests/selftest_harness.py).
+"""
+import pytest
+from selftest_harness import selftest_run
+
+MODULE = "extrinsic"
+
+
+@pytest.fixture(scope="module")
+def run():
+    return selftest_run(MODULE)
+
+
+def test_extrinsic_check_1(run):
+    run.assert_check_passed("1")
+
+
+def test_extrinsic_check_2(run):
+    run.assert_check_passed("2")
+
+
+def test_extrinsic_check_3(run):
+    run.assert_check_passed("3")
+
+
+def test_extrinsic_check_4(run):
+    run.assert_check_passed("4")
+
+
+def test_extrinsic_check_5(run):
+    run.assert_check_passed("5")
