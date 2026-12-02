@@ -463,6 +463,23 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Integration file (writer side) | N_A 1e16, N_D 1e17 cm^-3 (spec Parameters, Vol I ch05); grid 0-2 um, 201 nodes, junction 0.995 um (D-25); doses 9.95e12 and 1.005e12 cm^-2 at T6 | `test_abrupt_junction_payload_doping_and_dose`, `test_abrupt_junction_file_for_vbi_0p77384` | design choice (inputs); own calculation (doses) |
 | V_bi of that file | 0.77384 V, asserted by the device repo (T-I9-1) | Vol I ch05 "Cross-repository check", own calc `figures/src/F11_pn_equilibrium.py` (tcad-plan registry `bench.pn.Vbi`, recomputed VR#21); `test_vbi_0p77384_from_file_doping` skipped | own calculation (not asserted here) |
 
+### interactive.py and examples.py (D-29)
+
+`interactive.py` holds the plot functions the notebooks in `examples/notebooks/` call. Every curve comes from the
+modules above with the set named in the figure; a refusal is drawn as text, and package warnings are written under
+the plot. Its own numbers are slider defaults and one demonstration problem:
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| Defaults of `ted_anneal` | B 10 keV, 5e13 cm-2; 800 C 120 s against 1000 C 10 s | the Fig. 8.35 pair of `examples/` and fig14 | as those (D-22) |
+| Defaults of `electrical_readout` | Cs 4e17 cm-3, Dt 3.7e-9 cm2, background 1e15 cm-3; 867 ohm/sq | the well-design example (predep.py, electrical.py ledgers); `tests/test_interactive.py` | regression |
+| Defaults of `implant_profile`, `masked_implant`, `pearson_shape` | B 40 keV; P 50 keV 1e15 cm-2 gibbons1975; gamma 0.5, beta 3.5, Rp 100 nm, dRp 40 nm | design choice (slider starting points inside every table) | design choice |
+| `solver_startup` problem | unit box 0.2 um wide, 200 uniform cells over 1 um, D 1 um2/s, t 1 ms; reference = default start-up with 4096 steps | own construction, not the Vol I F8 grid (that one lives in `tests/fvm_reference.py`) | design choice |
+| Style | STYLE and PALETTE equal to `scripts/make_figures.py` | `tests/test_interactive.py::test_style_matches_make_figures` | design choice (D-28) |
+
+`examples.py` returns paths of the example recipes packaged under `implant_diffusion/data/examples/`, byte-identical
+copies of `examples/` (`tests/test_examples_packaged.py`); it reads nothing and adds no loader (D-22).
+
 ### scripts/make_figures.py and scripts/make_demos.py
 
 The figure script is `scripts/make_figures.py` and writes to `docs/figures/`

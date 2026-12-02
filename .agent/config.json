@@ -10,6 +10,7 @@
   "scripts/*.py",
   "scripts/legacy/*.py",
   "examples/*.py",
+  "examples/notebooks/*.ipynb",
   "src/implant_diffusion/*.py",
   "src/implant_diffusion/solvers/*.py",
   "tests/*.py"

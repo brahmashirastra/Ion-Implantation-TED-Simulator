@@ -35,6 +35,9 @@ Homepage = "https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+implant_diffusion = ["data/examples/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
