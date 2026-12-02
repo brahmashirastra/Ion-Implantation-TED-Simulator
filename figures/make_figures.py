@@ -1,5 +1,5 @@
 """
-figures.py
+figures/make_figures.py
 
 Generates the project's figure set from the modules. Every curve is
 computed by the physics modules. None is copied from a printed plot in the
@@ -40,13 +40,20 @@ Conditions per figure, with the same sourcing discipline as the code:
  14. The eq 8.34 amorphization threshold against the section 8.9
      implant, and the eq 8.33 timescale separation.
 
-Output: PNG files in ./figures. Run as python3 figures.py.
+Output: PNG files in this folder (figures/). Run from a clean checkout as
+python3 figures/make_figures.py [--outdir DIR] [--report FILE]. The report
+is a text summary of what each figure plots (data extents and sums of every
+curve, titles, captions and label strings, fixed axis limits), the V5
+diff target; PNG pixels depend on the platform's font rasterizer and are
+not compared (D-26). Needs matplotlib (pip install -e .[plot]).
 """
 
 from __future__ import annotations
 
+import argparse
 import math
 import os
+import sys
 import textwrap
 
 import matplotlib
@@ -57,9 +64,18 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import NullFormatter
 from matplotlib.transforms import Bbox
 
-from .damage import NSN_AS_100KEV_GIBBONS, NSN_P_100KEV_GIBBONS, amorphization_dose_cm2, stopping_time_s
-from .diffusivity import NI_1000C, TABLE_7_2, intrinsic_diffusivity
-from .electrical import (
+_SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+if os.path.isdir(_SRC) and _SRC not in sys.path:   # run from a checkout without an install
+    sys.path.insert(0, _SRC)
+
+from implant_diffusion.damage import (
+    NSN_AS_100KEV_GIBBONS,
+    NSN_P_100KEV_GIBBONS,
+    amorphization_dose_cm2,
+    stopping_time_s,
+)
+from implant_diffusion.diffusivity import NI_1000C, TABLE_7_2, intrinsic_diffusivity
+from implant_diffusion.electrical import (
     CAUGHEY_THOMAS,
     CT_VALID_MAX_CM3,
     caughey_thomas_mobility,
@@ -69,12 +85,12 @@ from .electrical import (
 
 # electrical finds the junction on a grid; predep's same-named helper
 # is the closed form. Both are wanted here, so one is aliased.
-from .electrical import junction_depth_um as junction_depth_on_grid
-from .extrinsic import concentration_dependent_d, diffuse_variable
-from .masking import m_multiple, mask_thickness_um, transmitted_dose_cm2
-from .predep import erfc_predep_profile, gaussian_drivein_profile, junction_depth_um, predep_dt_cm2
-from .profiles import Edgeworth, beta_type_iv_floor, build_profile, gaussian_profile
-from .range_tables import (
+from implant_diffusion.electrical import junction_depth_um as junction_depth_on_grid
+from implant_diffusion.extrinsic import concentration_dependent_d, diffuse_variable
+from implant_diffusion.masking import m_multiple, mask_thickness_um, transmitted_dose_cm2
+from implant_diffusion.predep import erfc_predep_profile, gaussian_drivein_profile, junction_depth_um, predep_dt_cm2
+from implant_diffusion.profiles import Edgeworth, beta_type_iv_floor, build_profile, gaussian_profile
+from implant_diffusion.range_tables import (
     ASHWORTH_ANCHORS,
     LOW_ENERGY_KEV,
     TABLE_8_1_NM,
@@ -86,18 +102,22 @@ from .range_tables import (
     gibbons_moments,
     range_statistics,
 )
-from .segregation import SEGREGATION_M, diffuse_with_moving_interface, diffuse_with_segregation
-from .ted import supersaturation, tau_enhanced_s
-from .ted_anneal import anneal_with_ted
+from implant_diffusion.segregation import SEGREGATION_M, diffuse_with_moving_interface, diffuse_with_segregation
+from implant_diffusion.ted import supersaturation, tau_enhanced_s
+from implant_diffusion.ted_anneal import anneal_with_ted
 
-# Output folder. Before I1 this was ./figures next to the flat script; the
-# repo-root shim figures.py sets it back to that folder. Default: ./figures
-# under the working directory.
-OUT = os.path.join(os.getcwd(), "figures")
+# Output folder: this script's own folder (figures/), as the flat script
+# wrote next to itself before I1; main(outdir=...) writes elsewhere.
+OUT = os.path.dirname(os.path.abspath(__file__))
+REPORT = []   # text lines filled by _save, one block per figure
 
 K0, K1, K2, K3 = "0.05", "0.38", "0.58", "0.75"   # grayscale line family
 
+# Start from matplotlib's own defaults so a machine's matplotlibrc cannot
+# change the figures, and pin the bundled DejaVu Sans (D-26).
+matplotlib.rcdefaults()
 plt.rcParams.update({
+    "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans"],
     "font.size": 10.0, "axes.labelsize": 10.5, "axes.linewidth": 0.9,
     "xtick.direction": "in", "ytick.direction": "in",
     "xtick.labelsize": 9.5, "ytick.labelsize": 9.5,
@@ -350,6 +370,59 @@ class Placer:
                      gid="placer-leader")
 
 
+def _g(v):
+    """Six significant digits: the report's resolution. Magnitudes under 1e-100 (underflowing tails, whose
+    last digits depend on the platform's exp) print as 0."""
+    v = float(v)
+    return "0" if abs(v) < 1e-100 else f"{v:.6g}"
+
+
+def _clean(text):
+    return " ".join(str(text).split())
+
+
+def _figure_report(fig, name):
+    """Text summary of what a figure plots, independent of fonts and pixels."""
+    out = [f"== {name}"]
+    for t in fig.texts:
+        if t.get_text().strip():
+            out.append(f"text: {_clean(t.get_text())}")
+    for i, ax in enumerate(fig.axes):
+        out.append(f"axes {i}: title={_clean(ax.get_title())!r} xlabel={_clean(ax.get_xlabel())!r} "
+                   f"ylabel={_clean(ax.get_ylabel())!r} xscale={ax.get_xscale()} yscale={ax.get_yscale()}")
+        if not ax.get_autoscalex_on():
+            out.append("  xlim: " + " ".join(_g(v) for v in ax.get_xlim()))
+        if not ax.get_autoscaley_on():
+            out.append("  ylim: " + " ".join(_g(v) for v in ax.get_ylim()))
+        for ln in ax.get_lines():
+            if ln.get_gid() == "placer-leader":   # placed by measuring text: font-dependent
+                continue
+            x = np.asarray(ln.get_xdata(), dtype=float)
+            y = np.asarray(ln.get_ydata(), dtype=float)
+            ok = np.isfinite(x) & np.isfinite(y)
+            if not ok.any():
+                out.append(f"  line n={x.size} (no finite points)")
+                continue
+            out.append(f"  line n={x.size} x[{_g(x[ok].min())}, {_g(x[ok].max())}] "
+                       f"y[{_g(y[ok].min())}, {_g(y[ok].max())}] sum_y={_g(y[ok].sum())}")
+        kinds = {}
+        for c in ax.collections:
+            kinds[type(c).__name__] = kinds.get(type(c).__name__, 0) + 1
+        if kinds:
+            out.append("  collections: " + ", ".join(f"{k} x{v}" for k, v in sorted(kinds.items())))
+        for t in ax.texts:
+            if t.get_text().strip():
+                out.append(f"  label: {_clean(t.get_text())}")
+    return out
+
+
+def _save(fig, name):
+    """Write one PNG to OUT, add its text summary to REPORT, close it."""
+    REPORT.extend(_figure_report(fig, name))
+    fig.savefig(os.path.join(OUT, name))
+    plt.close(fig)
+
+
 def fig01_implant_profiles():
     """Four species at one energy. Heavier ions stop shallower."""
     dose, e = 1e15, 100.0
@@ -387,8 +460,7 @@ def fig01_implant_profiles():
     _caption(fig,
              'Implanted Profiles at 100 keV',
              'Figure 1. Gaussian profiles for antimony, arsenic, phosphorus and boron implanted at 100 keV to 1×10$^{15}$ cm$^{-2}$. Projected range and straggle interpolated from Table 8.1. Computed by profiles.py on moments from range_tables.py.')
-    fig.savefig(os.path.join(OUT, "fig01_implant_profiles.png"))
-    plt.close(fig)
+    _save(fig, "fig01_implant_profiles.png")
 
 
 def fig02_pearson_plane():
@@ -457,9 +529,8 @@ def fig02_pearson_plane():
 
     _caption(fig,
              'Pearson Type Classification in the $\\gamma$-$\\beta$ Plane',
-             'Figure 2. Regions of the Pearson system as ordered by the classification criteria of Ashworth, Oven and Mundin, J. Phys. D 23 (1990) 870. The four anchor implants are marked at their published moments: circle type IV, square type I, triangle type VI. All four have density functions in this project and build directly; none uses the Gaussian fallback.')
-    fig.savefig(os.path.join(OUT, "fig02_pearson_plane.png"))
-    plt.close(fig)
+             'Figure 2. Regions of the Pearson system as ordered by the classification criteria of Ashworth, Oven and Mundin, J. Phys. D 23 (1990) 870. The four anchor implants are marked at their published moments: circle type IV, square type I, triangle type VI. All four have density functions in this project and build directly; none uses the Gaussian fallback. Region boundaries evaluated by make_figures.py from the Ashworth criteria; anchor moments from range_tables.py.')
+    _save(fig, "fig02_pearson_plane.png")
 
 
 def fig03_pearson_anchors():
@@ -516,8 +587,7 @@ def fig03_pearson_anchors():
              'figure captions. Computed by profiles.py.',
              left=0.062, right=0.985, wspace=0.19)
     fig.subplots_adjust(hspace=0.34)
-    fig.savefig(os.path.join(OUT, "fig03_pearson_anchors.png"))
-    plt.close(fig)
+    _save(fig, "fig03_pearson_anchors.png")
 
 
 def fig04_masking():
@@ -570,8 +640,7 @@ def fig04_masking():
     _caption(fig,
              'Implant Masking by a Polysilicon Gate',
              'Figure 4. Arsenic at 50 and 80 keV to 2×10$^{15}$ cm$^{-2}$ through a mask whose thickness is set by eq 8.16 for a channel doping of 1×10$^{16}$ cm$^{-3}$. Transmitted dose from eq 8.19. Worked example of eqs 8.15 to 8.19, computed by masking.py.')
-    fig.savefig(os.path.join(OUT, "fig04_masking.png"))
-    plt.close(fig)
+    _save(fig, "fig04_masking.png")
 
 
 def fig05_predep_drivein():
@@ -625,8 +694,7 @@ def fig05_predep_drivein():
     _caption(fig,
              'Predeposition and Drive-In of a CMOS Well',
              'Figure 5. (a) Complementary error function predeposition at 950 °C for 5.5 s with the surface held at solid solubility. (b) Gaussian drive-in at Dt = 3.7×10$^{-9}$ cm$^2$, 6.8 h at 1100 °C. Worked example of eqs 7.26 and 7.27, computed by predep.py.', left=0.062, right=0.985, wspace=0.19)
-    fig.savefig(os.path.join(OUT, "fig05_predep_drivein.png"))
-    plt.close(fig)
+    _save(fig, "fig05_predep_drivein.png")
 
 
 def fig06_diffusivities():
@@ -663,8 +731,7 @@ def fig06_diffusivities():
     _caption(fig,
              'Intrinsic Diffusivity Against Temperature',
              'Figure 6. Eqs 7.45 and 7.46 evaluated with the prefactors and activation energies of Tables 7.2 and 7.3. Activation energies given in the legend. Computed by diffusivity.py.')
-    fig.savefig(os.path.join(OUT, "fig06_diffusivities.png"))
-    plt.close(fig)
+    _save(fig, "fig06_diffusivities.png")
 
 
 def _cross(x_nm, c, level):
@@ -744,8 +811,7 @@ def fig07_extrinsic():
     _caption(fig,
              'Extrinsic Diffusion at 1000 °C',
              'Figure 7. (a) Phosphorus box of 2×10$^{20}$ cm$^{-3}$ to 0.1 µm diffused 15 min, with the internal field, without it, and without it at twice the diffusivity, per eqs 7.40 to 7.42. (b) Constant surface source at 1×10$^{20}$ cm$^{-3}$ with D constant, linear and quadratic in carrier concentration. Conditions from figures 7.18 and 7.19. The diffusivity scale and time in (b) are stated stand-ins. Computed by extrinsic.py.', left=0.062, right=0.985, wspace=0.19)
-    fig.savefig(os.path.join(OUT, "fig07_extrinsic.png"))
-    plt.close(fig)
+    _save(fig, "fig07_extrinsic.png")
 
 
 def fig08_ted_closed_forms():
@@ -797,8 +863,7 @@ def fig08_ted_closed_forms():
     _caption(fig,
              'Supersaturation and Duration of the Transient',
              'Figure 8. Eqs 8.43 and 8.47 evaluated with the constants printed in section 8.9, for phosphorus at 100 keV and 5×10$^{13}$ cm$^{-2}$. Computed by ted.py.', left=0.062, right=0.985, wspace=0.19)
-    fig.savefig(os.path.join(OUT, "fig08_ted_closed_forms.png"))
-    plt.close(fig)
+    _save(fig, "fig08_ted_closed_forms.png")
 
 
 def fig09_ted_inversion():
@@ -846,8 +911,7 @@ def fig09_ted_inversion():
     _caption(fig,
              'Anneal Comparison With Transient Enhanced Diffusion',
              'Figure 9. Boron implanted at 10 keV to 5×10$^{13}$ cm$^{-2}$, a stated stand-in, annealed 10 s at 1000 °C and 120 s at 800 °C. Box model of figure 8.47; both claims of figure 8.35 reproduced. Computed by ted_anneal.py.')
-    fig.savefig(os.path.join(OUT, "fig09_ted_inversion.png"))
-    plt.close(fig)
+    _save(fig, "fig09_ted_inversion.png")
 
 
 def fig10_three_moment_paths():
@@ -929,8 +993,7 @@ def fig10_three_moment_paths():
              'building is refused. Dose 1×10$^{15}$ cm$^{-2}$. '
              'Computed by profiles.py and range_tables.py.',
              left=0.062, right=0.985, wspace=0.19)
-    fig.savefig(os.path.join(OUT, "fig10_three_moment_paths.png"))
-    plt.close(fig)
+    _save(fig, "fig10_three_moment_paths.png")
 
 
 def fig11_trim_measurements():
@@ -1042,8 +1105,7 @@ def fig11_trim_measurements():
              'and ten standard errors. Computed by range_tables.py '
              'and profiles.py.',
              left=0.078, right=0.985, wspace=0.21)
-    fig.savefig(os.path.join(OUT, "fig11_trim_measurements.png"))
-    plt.close(fig)
+    _save(fig, "fig11_trim_measurements.png")
 
 
 def fig12_electrical_readout():
@@ -1135,8 +1197,7 @@ def fig12_electrical_readout():
              'answers, since eq 7.4 is linear in it. Computed by '
              'electrical.py and predep.py.',
              left=0.070, right=0.985, wspace=0.21)
-    fig.savefig(os.path.join(OUT, "fig12_electrical_readout.png"))
-    plt.close(fig)
+    _save(fig, "fig12_electrical_readout.png")
 
 
 def fig13_segregation():
@@ -1227,8 +1288,7 @@ def fig13_segregation():
              'it as a parameter and the self-tests bracket both limits. '
              'Computed by segregation.py.',
              left=0.070, right=0.985, wspace=0.21)
-    fig.savefig(os.path.join(OUT, "fig13_segregation.png"))
-    plt.close(fig)
+    _save(fig, "fig13_segregation.png")
 
 
 def fig14_damage():
@@ -1340,24 +1400,38 @@ def fig14_damage():
              'anneal timescales quoted in section 8.8. Computed by '
              'damage.py and range_tables.py.',
              left=0.070, right=0.985, wspace=0.21)
-    fig.savefig(os.path.join(OUT, "fig14_damage.png"))
-    plt.close(fig)
+    _save(fig, "fig14_damage.png")
 
 
-def main():
-    """Write every figure to OUT (body unchanged from the legacy __main__ block)."""
+FIGURES = (fig01_implant_profiles, fig02_pearson_plane,
+           fig03_pearson_anchors, fig04_masking,
+           fig05_predep_drivein, fig06_diffusivities,
+           fig07_extrinsic, fig08_ted_closed_forms,
+           fig09_ted_inversion, fig10_three_moment_paths,
+           fig11_trim_measurements, fig12_electrical_readout,
+           fig13_segregation, fig14_damage)
+
+
+def main(outdir=None, report=None):
+    """Write every figure to outdir (default: this folder) and, if given, the text report to `report`."""
+    global OUT
+    if outdir is not None:
+        OUT = str(outdir)
     os.makedirs(OUT, exist_ok=True)
-    for fn in (fig01_implant_profiles, fig02_pearson_plane,
-               fig03_pearson_anchors, fig04_masking,
-               fig05_predep_drivein, fig06_diffusivities,
-               fig07_extrinsic, fig08_ted_closed_forms,
-               fig09_ted_inversion, fig10_three_moment_paths,
-               fig11_trim_measurements, fig12_electrical_readout,
-               fig13_segregation, fig14_damage):
+    REPORT.clear()
+    for fn in FIGURES:
         fn()
         print(f"saved {fn.__name__}")
     print(f"figures written to {OUT}")
+    if report is not None:
+        with open(report, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(REPORT) + "\n")
+    return list(REPORT)
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description="Regenerate every figure (V5).")
+    ap.add_argument("--outdir", default=None, help="folder for the PNGs (default: figures/)")
+    ap.add_argument("--report", default=None, help="write the text report here")
+    a = ap.parse_args()
+    main(a.outdir, a.report)

@@ -26,7 +26,7 @@ unsourced, and names the project boundary.
 | `constants.py`, `adapters.py` | Locked constants, modes `exact` (default) and `book_examples`; Celsius to kelvin and kT (I2) | Book mode reproduces the Table 7.3 example; exact mode 1.42e-15 cm2/s for As at 1000 C |
 | `moments.py` | Profile moments, eqs 8.10 to 8.13 | Gaussian returns gamma 0, beta 3 exactly |
 | `profiles.py` | Gaussian (eq 8.9); Pearson types I, III, IV, VI, VII (Ashworth 1990); joined half-Gaussian and Edgeworth (Gibbons) | Moment round trips for every type; Gibbons Tables 4.2 and 4.3 |
-| `range_tables.py` | Table 8.1; Gibbons moments for B, P, As, Sb, silicon and silicon dioxide; SRIM cross-check; Ashworth anchors; local TRIM runs from 0.5 to 100 keV | Transcription checks; cross-source variance measured; eq 11 against two measured kurtoses; arsenic straggle anomaly settled by Monte Carlo |
+| `range_tables.py` | Table 8.1; Gibbons moments for B, P, As, Sb, silicon and silicon dioxide; SRIM cross-check; Ashworth anchors; local TRIM runs from 0.5 to 100 keV | Transcription checks; cross-source straggle gap measured; eq 11 against two measured kurtoses; arsenic straggle anomaly settled by Monte Carlo |
 | `diffusivity.py` | D(T) and D(C), eqs 7.43 to 7.46, from one named set (`icf` default, `fair1981`, `fahey1989_suprem`, `haddara2000` boron overlay; I3); ni(T); charge neutrality | Table 7.3 example: 1.43e-15 and 1.66e-14 cm2/s (book_examples); ni(1000 C) to 0.8% |
 | `solver.py` | Explicit Fick solver, eqs 7.35 to 7.39 | Eq 8.9 spreading law; eq 7.38 stability limit |
 | `ted.py` | TED closed forms, eqs 8.36 to 8.48 | Prefactors 1.22e-2 and 3.08e-15; the temperature anomaly |
@@ -35,8 +35,11 @@ unsourced, and names the project boundary.
 | `predep.py` | Erfc predeposition; Gaussian drive-in | Every number of the well-design example |
 | `damage.py` | Kinchin-Pease (eq 8.32); the +1 model; amorphization threshold (eq 8.34) | 1000 displacements for 30 keV arsenic; 4.2e13 cm-2 amorphization dose |
 | `masking.py` | Mask thickness and transmitted dose, eqs 8.15 to 8.19; screen-oxide profiles from the silicon dioxide tables | 0.107 um and 2.1e13 cm-2; bare-implant limit as the screen vanishes |
-| `electrical.py` | Sheet resistance and junction depth, eqs 7.1 to 7.4; mobility from Caughey and Thomas | 867 ohm/sq against the printed 900; uniform limit collapses onto eq 7.3 |
+| `electrical.py` | Sheet resistance and junction depth, eqs 7.1 to 7.4; mobility as a named model, Caughey and Thomas (default, clamped at 1e20) or Masetti (I8) | 867 ohm/sq against the printed 900; uniform limit collapses onto eq 7.3 |
 | `segregation.py` | Dopant loss across a Si/SiO2 interface, eqs 7.47 to 7.50; static or advancing interface | Mirror limit at h = 0 exactly; eq 7.50 ratio reached; figure 7.21 pile-up and depletion |
+| `lateral.py` | Two-dimensional masked implant, separable erfc edge and opening; Gibbons lateral straggle (default), Furukawa, Hobler, flagged placeholder (I5) | Mask edge at half peak to 1e-12; Furukawa P 50 keV 21.2 nm |
+| `solvers/` | Graded finite-volume Crank-Nicolson solver with backward-Euler start-up; time-dependent D multiplier (I6, I7) | Dose conserved to 1e-12; observed order 2.00; agrees with the explicit solver to 1e-6 of peak |
+| `export.py` | `structure.h5` + JSON sidecar for the device repo, and its reader (I9) | The six file invariants of the suite contract; round trip exact |
 
 ## Running
 
@@ -48,20 +51,15 @@ pip install -e .[dev]
 pytest -q
 ```
 
-Each module still prints and asserts its own checks as a script; the
-top-level files are thin wrappers kept until milestone I9:
+`pytest -q` runs every module's checks, so it replaces the old
+thirteen-line shell loop. The HDF5 export tests need h5py, which the
+`dev` extra installs; without it they are skipped with that reason.
+Each module still prints and asserts its own checks when run as a
+script, and the top-level files of the same names stay as thin
+wrappers:
 
 ```
 python3 diffusivity.py        # or: python3 -m implant_diffusion.diffusivity
-```
-
-All thirteen:
-
-```
-for f in moments.py profiles.py range_tables.py diffusivity.py \
-         solver.py ted.py ted_anneal.py extrinsic.py predep.py \
-         damage.py masking.py electrical.py segregation.py; \
-    do python3 "$f"; done
 ```
 
 Constants have two modes (milestone I2, `constants.py`): `exact`, the
@@ -76,13 +74,17 @@ Details in `PROVENANCE.md` and `DECISIONS.md` (D-4, D-12).
 
 ```
 pip install -e .[plot]
-python3 figures.py
+python3 figures/make_figures.py --report /tmp/figures_report.txt
 ```
 
-Fourteen figures into `./figures`, drawn on the source's own axes so
+Fourteen figures into `figures/` (or `--outdir`), drawn on the source's own axes so
 each can sit beside its printed counterpart. Every curve is computed by
 the modules. None is copied from a printed plot. Each caption carries
 its conditions, their source, and the module that produced the curves.
+The report is a text summary of what every figure plots; CI regenerates
+the figures from a clean checkout and diffs that report against
+`tests/data/figures_report_expected.txt` (gate V5). PNG pixels are not
+compared, since they depend on the platform's font rasterizer.
 
 **What the junction measures.** Caughey and Thomas mobility against
 doping, the fit behind ICF figure 7.15, and the drive-in profile it
@@ -145,9 +147,12 @@ choice.
 
 ## Requirements
 
-Python 3.10 or later and numpy 2.x, needed for `np.trapezoid`; scipy,
-imported only by the `extrinsic.py` self-test as a reference erfc. Optional:
-matplotlib (`.[plot]`), imported only by `figures.py`; pytest and ruff (`.[dev]`).
+Python 3.10 or later and numpy 2.x, needed for `np.trapezoid`; scipy, for
+the banded solve of the finite-volume solver (`solvers/fvm.py`) and as the
+reference erfc of the `extrinsic.py` self-test. Optional: h5py (`.[export]`),
+imported only when a structure file is written or read; matplotlib
+(`.[plot]`), imported only by `figures/make_figures.py`; pytest, ruff, PyYAML,
+h5py and matplotlib (`.[dev]`).
 
 ## Scope
 
@@ -163,8 +168,16 @@ and `segregation.py` takes an oxide growth rate. Nothing here models
 oxidation, and no module computes an oxide thickness.
 
 The companion Deal-Grove project owns oxide growth and supplies those
-numbers. The two share sources and constants but not code, and each runs
-standalone.
+numbers through a file, never an import: its `thermal_history.json`
+(arrays `t_min`, `T_C`, `x_oxide_um` and an optional
+`oed_supersaturation` block, or null with a reason) is where a caller
+takes the supersaturation and the growth rate from. In the other
+direction, `export_structure` writes `structure.h5` with a JSON sidecar
+for the device repo: the solver grid in um, each dopant's chemical
+concentration and the net doping in cm^-3 (activation assumed full: no
+solubility clip), with the constants mode, the diffusivity set, the
+mobility model and every warning recorded. Those files are the whole
+coupling; each project runs standalone.
 
 ## Known limits
 
@@ -177,8 +190,10 @@ caller, in practice the four Ashworth anchors. Gibbons prints three
 moments for boron, phosphorus, arsenic and antimony from 10 to 1000
 keV, so `build_implant_profile_gibbons` builds a four-moment Pearson
 at any tabulated energy, taking every moment off one page rather than
-blending stopping models. Straggle between the two sources differs by
-up to 46 percent for boron and more for antimony. Local SRIM runs
+blending stopping models. Straggle (the standard deviation dRp itself,
+not its square, the variance) differs between the two sources by +19 to
++46 percent for boron and +63 to +133 percent for antimony
+(`range_tables.py` test 10, Table 8.1 against Gibbons). Local SRIM runs
 narrow which to trust without settling it; test 12 asserts only the
 part that holds across species. One piece is settled: a Monte Carlo
 run at arsenic 100 keV puts Table 8.1 within 4.4 percent on straggle

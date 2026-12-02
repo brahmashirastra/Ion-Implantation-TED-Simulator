@@ -14,7 +14,7 @@ dependencies = ["numpy>=2.0", "scipy"]
 [project.optional-dependencies]
 plot = ["matplotlib"]
 export = ["h5py>=3.8"]
-dev = ["pytest", "ruff", "pyyaml", "h5py>=3.8"]
+dev = ["pytest", "ruff", "pyyaml", "h5py>=3.8", "matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,6 +34,6 @@ select = ["E", "F", "W", "I"]
 
 [tool.ruff.lint.per-file-ignores]
 # Lint debt carried over from the flat scripts; ignored rather than rewriting physics code in I1.
-"src/implant_diffusion/figures.py" = ["E501"]
+"figures/make_figures.py" = ["E402", "E501"]
 "src/implant_diffusion/extrinsic.py" = ["E501", "E731"]
 "src/implant_diffusion/masking.py" = ["E402", "E501", "F841"]
