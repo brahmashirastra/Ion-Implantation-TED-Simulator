@@ -53,11 +53,35 @@ what reading that figure does. Eq 7.4 then returns 867 ohm/sq for the
 worked example against the printed 900, computed from the profile with
 no curve read. Test 5.
 
+Named mobility models (milestone I8, specs/I8_mobility.md; Vol I ch03
+decision box). `mobility(species_or_carrier, N, model=...)` and
+`mobility_model(...)` name the model in every result:
+
+  caughey_thomas1967  eq 1, Table I (default; the model behind ICF
+                      figure 7.15 and the 867 / 900 check), clamped at
+                      1e20 cm^-3 with a warning.
+  masetti1983         Masetti, Severi and Solmi, IEEE TED 30 (1983) 764,
+                      Table I: eq 1 for electrons, one row each for As and
+                      P (the donor picks the row), eq 4 for holes in
+                      boron-doped silicon, whose mu_max is not reduced by
+                      mu0. No clamp (no validity bound in the source as
+                      read); a warning above 1e20 cm^-3, the project's
+                      validity (C-11, C-31; D-6). Boron alpha 0.719 and
+                      p_c 9.23e16 are blotted in the print and inferred
+                      from the printed 160.3 cm^2/V-s at 1e18 (C-07).
+
+Warnings are Python warnings (MobilityWarning) and are also returned
+with each result, so the structure sidecar (I9) can carry them.
+
 Units: depth in um on grids, concentration cm^-3, mobility cm^2/V-s,
 sheet resistance ohm per square, conductivity per ohm cm.
 """
 
 from __future__ import annotations
+
+import warnings
+from types import MappingProxyType
+from typing import NamedTuple
 
 import numpy as np
 
@@ -92,6 +116,29 @@ CAUGHEY_THOMAS = {
     "p": (495.0, 47.7, 0.76, 6.3e16),
 }
 CT_VALID_MAX_CM3 = 1e20          # stated 10 percent bound
+
+# Masetti, Severi and Solmi 1983, Table I (printed p.766), read from the print (C-07): electrons eq 1, one
+# row per donor; holes eq 4, boron-doped. Boron alpha and p_c are blotted in the scan; 0.719 and 9.23e16
+# reproduce the paper's 160.3 cm^2/V-s at 1e18 (own calculation, C-07, D-6). The competing values B C_s
+# 5.10e20 (an OCR misreading) and As C_s 3.34e20 (not in the paper) are not carried (D-23).
+MASETTI_1983 = MappingProxyType({
+    "arsenic": MappingProxyType({"mu0": 52.2, "mu_max": 1417.0, "mu1": 43.4, "C_r": 9.68e16, "C_s": 3.43e20,
+                                 "alpha": 0.680, "beta": 2.00}),
+    "phosphorus": MappingProxyType({"mu0": 68.5, "mu_max": 1414.0, "mu1": 56.1, "C_r": 9.20e16,
+                                    "C_s": 3.41e20, "alpha": 0.711, "beta": 1.98}),
+    "boron": MappingProxyType({"mu0": 44.9, "mu_max": 470.5, "mu1": 29.0, "C_r": 2.23e17, "C_s": 6.10e20,
+                               "alpha": 0.719, "beta": 2.00, "p_c": 9.23e16}),
+})
+# No Masetti validity bound is applied (T-I8-2, D-6); above this the project itself is outside its validity
+# (C-11, C-31), the same threshold as the CT clamp, so a warning is emitted.
+MASETTI_WARN_ABOVE_CM3 = CT_VALID_MAX_CM3
+
+MOBILITY_MODELS = ("caughey_thomas1967", "masetti1983")
+DEFAULT_MOBILITY_MODEL = "caughey_thomas1967"      # Vol I ch03 decision box
+MOBILITY_SOURCES = MappingProxyType({
+    "caughey_thomas1967": "caughey1967 eq 1, Table I p.2192; clamped at 1e20 cm^-3",
+    "masetti1983": "masetti1983 eqs 1, 4, Table I p.766; no clamp, warning above 1e20 cm^-3",
+})
 
 # Caughey and Thomas eq 2 and Table II, the field dependence, as
 # (v_m cm/s, E_c V/cm, beta). Ledgered for completeness and not
@@ -134,7 +181,134 @@ def caughey_thomas_mobility(species, clamp=True):
             n = np.minimum(n, CT_VALID_MAX_CM3)
         return (mu_max - mu_min) / (1.0 + (n / n_ref) ** alpha) + mu_min
 
+    mu_of_c.model = "caughey_thomas1967"
     return mu_of_c
+
+
+class MobilityError(ValueError):
+    """Unknown mobility model, species or carrier, or a Masetti call that has no row for it."""
+
+
+class MobilityWarning(UserWarning):
+    """Doping above a mobility model's validity (clamped for CT, evaluated for Masetti)."""
+
+
+class MobilityResult(NamedTuple):
+    """Mobility with the model that produced it; warnings are sidecar text (I9)."""
+    mu_cm2Vs: np.ndarray
+    model: str
+    carrier: str
+    row: str
+    warnings: tuple
+
+
+def _resolve_mobility(species_or_carrier, model):
+    if not isinstance(model, str):
+        raise TypeError(f"a mobility model is selected by name ({', '.join(MOBILITY_MODELS)}), "
+                        f"not by {type(model).__name__}; models are never combined")
+    if model not in MOBILITY_MODELS:
+        raise MobilityError(f"unknown mobility model {model!r}; accepted: {', '.join(MOBILITY_MODELS)}")
+    key = str(species_or_carrier).lower()
+    if key in ("n", "p"):
+        carrier = key
+    elif key in DOPANT_CARRIER:
+        carrier = DOPANT_CARRIER[key]
+    else:
+        raise MobilityError(f"unknown species or carrier {species_or_carrier!r}; accepted: n, p, "
+                            f"{', '.join(sorted(DOPANT_CARRIER))}")
+    if model == "caughey_thomas1967":
+        return carrier, ("electrons" if carrier == "n" else "holes")
+    if key == "n":
+        raise MobilityError("Masetti electrons need the donor species (arsenic or phosphorus) to pick the "
+                            "Table I row")
+    row = "boron" if key == "p" else key
+    if row not in MASETTI_1983:
+        raise MobilityError(f"Masetti 1983 Table I has rows for boron, arsenic and phosphorus only; "
+                            f"{species_or_carrier!r} is refused rather than extrapolated")
+    return carrier, row
+
+
+def _ct(n, carrier):
+    mu_max, mu_min, alpha, n_ref = CAUGHEY_THOMAS[carrier]
+    return (mu_max - mu_min) / (1.0 + (n / n_ref) ** alpha) + mu_min
+
+
+def _masetti(n, row):
+    r = MASETTI_1983[row]
+    with np.errstate(divide="ignore", over="ignore"):
+        tail = r["mu1"] / (1.0 + (r["C_s"] / n) ** r["beta"])
+        if row == "boron":
+            # Eq 4: mu_p = mu0 exp(-p_c/p) + mu_max/[1 + (p/C_r)^alpha] - mu1/[1 + (C_s/p)^beta].
+            head = r["mu0"] * np.exp(-r["p_c"] / n) + r["mu_max"] / (1.0 + (n / r["C_r"]) ** r["alpha"])
+        else:
+            # Eq 1: mu_n = mu0 + (mu_max - mu0)/[1 + (n/C_r)^alpha] - mu1/[1 + (C_s/n)^beta].
+            head = r["mu0"] + (r["mu_max"] - r["mu0"]) / (1.0 + (n / r["C_r"]) ** r["alpha"])
+    return head - tail
+
+
+def _evaluate(n, model, carrier, row):
+    msgs = []
+    if model == "caughey_thomas1967":
+        if np.any(n > CT_VALID_MAX_CM3):
+            msgs.append(f"caughey_thomas1967: doping up to {float(np.max(n)):.3g} cm^-3 clamped at 1e20 cm^-3, "
+                        f"the stated 10 percent validity bound")
+        mu = _ct(np.minimum(n, CT_VALID_MAX_CM3), carrier)
+    else:
+        if np.any(n > MASETTI_WARN_ABOVE_CM3):
+            msgs.append(f"masetti1983: doping up to {float(np.max(n)):.3g} cm^-3 above 1e20 cm^-3, outside the "
+                        f"project's validity (C-11, C-31); no clamp applied (T-I8-2)")
+        mu = _masetti(n, row)
+    for m in msgs:
+        warnings.warn(m, MobilityWarning, stacklevel=3)
+    return mu, tuple(msgs)
+
+
+def mobility(species_or_carrier, N_cm3, model=DEFAULT_MOBILITY_MODEL):
+    """
+    Low-field mobility, cm^2/V-s, from a named model, returned with that name (MobilityResult).
+
+    species_or_carrier: a dopant (boron, indium -> holes; arsenic, phosphorus, antimony -> electrons) or a
+    carrier "n"/"p". caughey_thomas1967 depends on the carrier only. masetti1983 picks its Table I row by
+    species: arsenic or phosphorus for electrons ("n" alone is refused), boron (or "p") for holes; antimony
+    and indium have no row and are refused. N is the local dopant concentration (absolute value taken).
+    """
+    carrier, row = _resolve_mobility(species_or_carrier, model)
+    n = np.abs(np.asarray(N_cm3, dtype=float))
+    mu, msgs = _evaluate(n, model, carrier, row)
+    return MobilityResult(mu_cm2Vs=mu, model=model, carrier=carrier, row=row, warnings=msgs)
+
+
+class MobilityModel:
+    """
+    A named mobility model as a callable of concentration (cm^-3 -> cm^2/V-s), for sheet_resistance_ohm_sq.
+    `model`, `carrier` and `row` name it; `warnings` collects each distinct warning raised by its calls.
+    """
+
+    def __init__(self, species_or_carrier, model=DEFAULT_MOBILITY_MODEL):
+        self.carrier, self.row = _resolve_mobility(species_or_carrier, model)
+        self.model = model
+        self.species_or_carrier = species_or_carrier
+        self.warnings = []
+
+    def __call__(self, c_cm3):
+        mu, msgs = _evaluate(np.abs(np.asarray(c_cm3, dtype=float)), self.model, self.carrier, self.row)
+        self.warnings.extend(m for m in msgs if m not in self.warnings)
+        return mu
+
+    def __repr__(self):
+        return f"MobilityModel({self.species_or_carrier!r}, model={self.model!r})"
+
+
+def mobility_model(species_or_carrier, model=DEFAULT_MOBILITY_MODEL):
+    """The named model as a callable for eq 7.4 (see MobilityModel)."""
+    return MobilityModel(species_or_carrier, model)
+
+
+def mobility_banner(model=DEFAULT_MOBILITY_MODEL):
+    """One line naming the mobility model and its source, printed with every run's output."""
+    if model not in MOBILITY_MODELS:
+        raise MobilityError(f"unknown mobility model {model!r}; accepted: {', '.join(MOBILITY_MODELS)}")
+    return f"mobility model: {model} ({MOBILITY_SOURCES[model]})"
 
 
 def caughey_thomas_low_field_mobility(carrier):
@@ -288,6 +462,7 @@ def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     import math
 
+    print(mobility_banner())  # I8: every run names its mobility model
     from .predep import gaussian_drivein_profile
     from .predep import junction_depth_um as analytic_xj
 
