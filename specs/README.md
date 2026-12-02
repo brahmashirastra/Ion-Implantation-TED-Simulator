@@ -52,3 +52,17 @@ Status: draft
 ## Tests
 ## Open items
 ```
+
+## Spec index
+
+| milestone | file | status | open items |
+| --- | --- | --- | --- |
+| I1 | `I1_package_pytest.md` | draft | 3 |
+| I2 | `I2_constants_modes.md` | draft | 3 |
+| I3 | `I3_diffusivity_sets.md` | draft | 9 |
+| I4 | `I4_pearson.md` | draft | 4 |
+| I5 | `I5_lateral.md` | draft | 7 |
+| I6 | `I6_fvm_solver.md` | draft | 3 |
+| I7 | `I7_ted.md` | draft | 6 |
+| I8 | `I8_mobility.md` | draft | 5 |
+| I9 | `I9_export.md` | draft | 6 |
