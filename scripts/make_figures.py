@@ -223,7 +223,7 @@ def fig01_implant_profiles():
     ax.set_xlabel("Depth (nm)")
     ax.set_ylabel("Concentration (cm$^{-3}$)")
     ax.legend(loc="upper right")
-    _finish(fig, "Four species implanted at 100 keV, 1e15 cm$^{-2}$: heavier ions stop shallower",
+    _finish(fig, "Four species implanted at 100 keV, 1e15 cm$^{-2}$: boron goes deepest",
             "Source: ICF Table 8.1 (range, straggle). Range set: icf_table_8_1, Gaussian eq 8.9. "
             "Computed by range_tables.py, profiles.py.")
     _save(fig, "fig01_implant_profiles.png")

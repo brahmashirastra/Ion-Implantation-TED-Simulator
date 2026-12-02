@@ -139,7 +139,7 @@ skewed profiles from the three Gibbons moments (joined half-Gaussian and Edgewor
 | local TRIM runs (`trim_range_statistics`) | local SRIM-2008 runs | 0.5-100 keV, B, P, As | |
 
 ![Four species at 100 keV](docs/figures/fig01_implant_profiles.png)
-*B, P, As and Sb at 100 keV, 1e15 cm⁻², from Table 8.1: heavier ions stop shallower.*
+*B, P, As and Sb at 100 keV, 1e15 cm⁻², from Table 8.1. Boron goes deepest and phosphorus next. Table 8.1 puts antimony slightly deeper than arsenic, the species where it disagrees most with other tables (see PROVENANCE).*
 
 ![Pearson classification plane](docs/figures/fig02_pearson_plane.png)
 *Left: the skewness-kurtosis plane as `classify_pearson_type` divides it, with the Type II and Type V regions, the

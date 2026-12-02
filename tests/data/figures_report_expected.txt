@@ -1,5 +1,5 @@
 == fig01_implant_profiles.png
-title: Four species implanted at 100 keV, 1e15 cm$^{-2}$: heavier ions stop shallower
+title: Four species implanted at 100 keV, 1e15 cm$^{-2}$: boron goes deepest
 text: Source: ICF Table 8.1 (range, straggle). Range set: icf_table_8_1, Gaussian eq 8.9. Computed by range_tables.py, profiles.py.
 axes 0: title='' xlabel='Depth (nm)' ylabel='Concentration (cm$^{-3}$)' xscale=linear yscale=log
   xlim: 0 1000
