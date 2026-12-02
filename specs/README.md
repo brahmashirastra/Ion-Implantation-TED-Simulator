@@ -87,4 +87,4 @@ Notes
 | I6 | `I6_fvm_solver.md` | implemented | 0 (resolved 2026-12-02; n=1024 table prototype-only, T-I6-1) |
 | I7 | `I7_ted.md` | implemented | 0 (Stolk set named but not evaluable, C-29, D-21; recipe loader unspecified, D-22) |
 | I8 | `I8_mobility.md` | implemented | 0 (resolved 2026-12-02; sidecar field in I9, D-23) |
-| I9 | `I9_export.md` | draft | 6 |
+| I9 | `I9_export.md` | accepted | 0 (resolved 2026-12-02, D-24; V_bi and remap rows belong to the device repo, T-I9-1) |
