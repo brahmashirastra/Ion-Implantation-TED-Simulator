@@ -425,6 +425,21 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Multiplier identities | constant k equals D k to 1e-12 of peak; m = 1 bit-identical to none; dose 1e-12 with m(t, x) | `test_fvm_time_multiplier_identities`, `test_fvm_time_multiplier_sees_step_times` | own calculation |
 | `Grid.vertex(x)`: values on legacy nodes, half end cells, face spacing = node spacing; no-flux only | against solver.py, boron 1000 C 600 s, dx 1e-4 um: within 1e-6 of peak (I6 tolerance); at dx 5e-4 the explicit solver's own step error is 9e-6 | D-21; `test_vertex_grid_matches_legacy_semidiscretization` | own calculation |
 
+### export.py (milestone I9)
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| File layout: root attrs, /mesh/x, /fields/<species>, /fields/net_doping (activation assumed_full), /layers/oxide_thickness, /layers/x_original_surface, optional /fields/interstitial_supersaturation | as listed | Vol I ch01 tab:suite:h5; specs/I9_export.md Interface | design choice (spec) |
+| Schema versions | 1.0 (1D), 1.1 (2D, fields [n_y, n_x], /mesh/y depth, /mesh/x lateral) | Vol I ch01 tab:suite:h5, ch03 sec:imp:export; axis meaning D-25 | design choice (spec; axes D-25) |
+| Version rule | same MAJOR, MINOR not above the reader's (reader knows 1.1); refusal names both versions | Vol I ch01 "Versioning and refusal rules"; `test_reader_refuses_other_major` | design choice (spec) |
+| net_doping consistency | 1e-12 relative | Vol I ch01 invariant 3 (spec Parameters); `test_payload_invariants_without_h5py`, `test_export_roundtrip_and_invariants` | design choice (spec) |
+| Dose check on export | 1e-3 relative; raises on failure | Vol I ch03 sec:imp:export (spec Parameters); `test_gaussian_shallow_dose_shortfall_recorded` | design choice (spec) |
+| Gaussian analytic-peak shortfall | 0.5 erfc(Rp / (sqrt 2 dRp)) above the surface plus 0.5 erfc((x_max - Rp) / (sqrt 2 dRp)) beyond the grid | eq 8.9 normal tails, own derivation (D-25) | own calculation |
+| Example recipe (boron 10 keV, 5e13 cm^-2, 0-0.4 um, 801 points) | shortfall 2.8743 % above the surface (7.6e-46 beyond); on-grid dose 4.8563e13 cm^-2; 4.3e-6 from Q (1 - shortfall) | Table 8.1 moments via range_tables.py; `test_gaussian_shallow_dose_shortfall_recorded` | own calculation |
+| Mobility validity warning | above 1e20 cm^-3, per species, for the active model | electrical.py `CT_VALID_MAX_CM3`, `MASETTI_WARN_ABOVE_CM3` (see the electrical.py ledger; D-23); `test_warnings_copied_placeholder_and_ct_validity` | second-hand (as electrical.py) |
+| Integration file (writer side) | N_A 1e16, N_D 1e17 cm^-3 (spec Parameters, Vol I ch05); grid 0-2 um, 201 nodes, junction 0.995 um (D-25); doses 9.95e12 and 1.005e12 cm^-2 at T6 | `test_abrupt_junction_payload_doping_and_dose`, `test_abrupt_junction_file_for_vbi_0p77384` | design choice (inputs); own calculation (doses) |
+| V_bi of that file | 0.77384 V, asserted by the device repo (T-I9-1) | Vol I ch05 "Cross-repository check", own calc `figures/src/F11_pn_equilibrium.py` (tcad-plan registry `bench.pn.Vbi`, recomputed VR#21); `test_vbi_0p77384_from_file_doping` skipped | own calculation (not asserted here) |
+
 ### figures.py
 
 Every curve is computed by the modules above. No figure traces,

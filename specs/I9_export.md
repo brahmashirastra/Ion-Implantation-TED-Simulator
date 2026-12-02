@@ -1,5 +1,5 @@
 Milestone: I9
-Status: accepted
+Status: implemented
 
 # export: `structure.h5` + JSON sidecar; docs cleanup; figures regenerate
 
@@ -75,3 +75,9 @@ Status set to accepted under the maintainer's delegation, 2026-12-02 (the mainta
 - T-I9-1: the V_bi 0.77384 V and remap-dose assertions belong to the device repo, outside this work. On the implant side the integration test writes the abrupt-junction file (N_A 1e16, N_D 1e17 cm^-3) and asserts what the writer owns: the file's doping values exactly and the dose at T6. The V_bi check stays a skipped test whose reason names T-I9-1 and the device repo. No tolerance is invented for it.
 - Docs checklist (Vol I ch03 sec:imp:docs items 1-10): accepted by review; each item is listed in the Implementation section as done or not done with the reason.
 - C-09 (settled): ICF cited by catalogue data, no year in the README.
+
+## Implementation (2026-12-02)
+- Code: `src/implant_diffusion/export.py`: `structure_payload(res)` (arrays + sidecar, pure Python/NumPy, every writer check), `export_structure(res, path_stem)` (writes `<stem>.h5` and `<stem>.json`), `read_structure(path_stem, reader_version="1.1")`, `check_version`, `check_units`, `dataset_units_key`, `gaussian_outside_fractions`, `ExportError`. h5py is imported lazily inside the writer and reader; optional extra `export = ["h5py>=3.8"]`, also in `dev`, so CI (`pip install -e .[dev]`) runs the HDF5 tests.
+- Decisions: D-25 (the `res` mapping, sidecar keys matched to the oxidation repo and Vol I ch01, 2D axes and dose, background, Gaussian shortfall, warnings, integration grid).
+- Tests: `tests/test_export.py` (the six listed tests plus `test_sidecar_records_constants_mode`, `test_payload_invariants_without_h5py`, `test_reader_refuses_other_major_file`, `test_2d_roundtrip`, `test_writer_refusals`); `tests/test_integration_handoff.py` (payload and file tests for the abrupt junction, the V_bi skip naming T-I9-1). Without h5py, the four file tests skip with a reason saying they run in CI; everything else runs locally.
+- Numbers (own calculation, this module): example recipe (boron 10 keV, 5e13 cm^-2, Gaussian, 0-0.4 um, 801 points): on-grid dose 4.8563e13 cm^-2, expected shortfall above the surface 2.8743 % (beyond the grid 7.6e-46), relative error against Q (1 - shortfall) 4.3e-6, under the 1e-3 check; abrupt junction: phosphorus 9.95e12 cm^-2 = 1e17 x 0.995 um, boron 1.005e12 cm^-2 = 1e16 x 1.005 um (T6).

@@ -13,7 +13,8 @@ dependencies = ["numpy>=2.0", "scipy"]
 
 [project.optional-dependencies]
 plot = ["matplotlib"]
-dev = ["pytest", "ruff", "pyyaml"]
+export = ["h5py>=3.8"]
+dev = ["pytest", "ruff", "pyyaml", "h5py>=3.8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
