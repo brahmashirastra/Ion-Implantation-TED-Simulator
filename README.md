@@ -1,286 +1,341 @@
-# Ion Implantation and TED Simulator
+# Ion implantation, diffusion and TED in silicon (`implant-diffusion-sim`)
 
-Python models of ion implantation, dopant diffusion, and transient
-enhanced diffusion (TED) in silicon. Built from Plummer and Griffin,
-*Integrated Circuit Fabrication: Science and Technology* (ICF),
-chapters 7 and 8, with cited sources filling in where those chapters
-stop.
+A Python package that computes where implanted dopant lands in silicon, what damage it leaves, how it moves during an
+anneal, including transient enhanced diffusion (TED), and what the resulting junction measures electrically. It is
+built from Plummer and Griffin, *Integrated Circuit Fabrication* (ICF), chapters 7 and 8, with cited sources where
+those chapters stop. It is meant for students and engineers who want to see where each number comes from: every
+constant is traced to a table, equation or page in `PROVENANCE.md`, models with more than one source take a named
+parameter set, and the code refuses inputs outside the range its sources cover instead of extrapolating. It is the
+implant part of a three-repository process and device simulation suite.
 
-## Sourcing
+![TED inversion: the colder anneal moves boron further](docs/figures/demo_ted_inversion.gif)
 
-Every constant and equation traces to a specific equation, table or
-figure in a named source. Where the model needs a value that no source
-supplies, it falls back to something simpler, usually a Gaussian, and
-`PROVENANCE.md` says which value is missing and why. Equations printed
-by more than one source carry every printing; the single deviation from
-a printed equation follows two other sources that print it the other
-way.
+*Boron, 10 keV, 5e13 cm⁻², annealed at 1000 °C and at 800 °C for times that give both the same ordinary Dt. The
+implant damage drives a supersaturation of interstitials that is larger at the lower temperature, so the colder anneal
+moves the boron further (ICF figure 8.35). Sets: diffusivity `icf`, TED `icf`.*
 
-`PROVENANCE.md` maps every number to its source, lists what is still
-unsourced, and names the project boundary.
+## Install
 
-## Modules
-
-| Module | Covers | Printed targets reproduced |
-| --- | --- | --- |
-| `constants.py`, `adapters.py` | Locked constants, modes `exact` (default) and `book_examples`; Celsius to kelvin and kT (I2) | Book mode reproduces the Table 7.3 example; exact mode 1.42e-15 cm2/s for As at 1000 C |
-| `moments.py` | Profile moments, eqs 8.10 to 8.13 | Gaussian returns gamma 0, beta 3 exactly |
-| `profiles.py` | Gaussian (eq 8.9); Pearson types I, III, IV, VI, VII (Ashworth 1990); joined half-Gaussian and Edgeworth (Gibbons) | Moment round trips for every type; Gibbons Tables 4.2 and 4.3 |
-| `range_tables.py` | Table 8.1; Gibbons moments for B, P, As, Sb, silicon and silicon dioxide; SRIM cross-check; Ashworth anchors; local TRIM runs from 0.5 to 100 keV | Transcription checks; cross-source straggle gap measured; eq 11 against two measured kurtoses; arsenic straggle anomaly settled by Monte Carlo |
-| `diffusivity.py` | D(T) and D(C), eqs 7.43 to 7.46, from one named set (`icf` default, `fair1981`, `fahey1989_suprem`, `haddara2000` boron overlay; I3); ni(T); charge neutrality | Table 7.3 example: 1.43e-15 and 1.66e-14 cm2/s (book_examples); ni(1000 C) to 0.8% |
-| `solver.py` | Explicit Fick solver, eqs 7.35 to 7.39 | Eq 8.9 spreading law; eq 7.38 stability limit |
-| `ted.py` | TED closed forms, eqs 8.36 to 8.48 | Prefactors 1.22e-2 and 3.08e-15; the temperature anomaly |
-| `ted_anneal.py` | Implant plus TED anneal, fig 8.47 box or the fig 8.39 depth profile; per-species enhancement from eq 7.52; accepts an externally supplied supersaturation | Both figure 8.35 claims, inversion included; boron unchanged by eq 7.52 |
-| `extrinsic.py` | Field factor (eq 7.41); variable-D solver (eq 7.42) | Fig 7.18 doubling claim; eqs 7.26 and 7.27 |
-| `predep.py` | Erfc predeposition; Gaussian drive-in | Every number of the well-design example |
-| `damage.py` | Kinchin-Pease (eq 8.32); the +1 model; amorphization threshold (eq 8.34) | 1000 displacements for 30 keV arsenic; 4.2e13 cm-2 amorphization dose |
-| `masking.py` | Mask thickness and transmitted dose, eqs 8.15 to 8.19; screen-oxide profiles from the silicon dioxide tables | 0.107 um and 2.1e13 cm-2; bare-implant limit as the screen vanishes |
-| `electrical.py` | Sheet resistance and junction depth, eqs 7.1 to 7.4; mobility as a named model, Caughey and Thomas (default, clamped at 1e20) or Masetti (I8) | 867 ohm/sq against the printed 900; uniform limit collapses onto eq 7.3 |
-| `segregation.py` | Dopant loss across a Si/SiO2 interface, eqs 7.47 to 7.50; static or advancing interface | Mirror limit at h = 0 exactly; eq 7.50 ratio reached; figure 7.21 pile-up and depletion |
-| `lateral.py` | Two-dimensional masked implant, separable erfc edge and opening; Gibbons lateral straggle (default), Furukawa, Hobler, flagged placeholder (I5) | Mask edge at half peak to 1e-12; Furukawa P 50 keV 21.2 nm |
-| `solvers/` | Graded finite-volume Crank-Nicolson solver with backward-Euler start-up; time-dependent D multiplier (I6, I7) | Dose conserved to 1e-12; observed order 2.00; agrees with the explicit solver to 1e-6 of peak |
-| `export.py` | `structure.h5` + JSON sidecar for the device repo, and its reader (I9) | The six file invariants of the suite contract; round trip exact |
-
-## Running
-
-The modules live in the package `implant_diffusion` (`src/implant_diffusion/`). Install and run the
-tests (each numbered self-test check is one pytest test):
-
+```bash
+pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"
 ```
-pip install -e .[dev]
+
+That is the whole install: numpy and scipy come with it. For figures add the `plot` extra, for the slider notebooks
+`interactive`, for writing `structure.h5` `export`
+(`pip install "implant-diffusion-sim[plot,interactive] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`).
+From a checkout: `pip install -e .`, or `pip install -e ".[dev]"` for everything plus pytest and ruff.
+Python 3.10 to 3.13 (numpy 2.x).
+
+## Try it without installing
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_implant.ipynb)
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_implant.ipynb)
+`explore_implant.ipynb`: as-implanted profiles, Pearson shapes, the implant at a mask edge.
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_anneal.ipynb)
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_anneal.ipynb)
+`explore_anneal.ipynb`: diffusivity sets, TED anneals, the solver start-up, sheet resistance.
+
+The sliders call plain functions in `implant_diffusion.interactive`, which also work without a notebook. The links
+work once this branch is merged to `main`.
+
+## Quick start
+
+```bash
+pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"
+```
+
+Add `[plot]` for figures (`pip install "implant-diffusion-sim[plot] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`),
+or `[interactive]` for the notebooks. Implant boron and anneal it hot and short, then cold and long:
+
+```python
+import numpy as np
+from implant_diffusion.range_tables import build_implant_profile
+from implant_diffusion.ted_anneal import anneal_with_ted
+
+x = np.linspace(0.0, 0.4, 801)                       # depth, um
+c0, info = build_implant_profile(x, "boron", 10.0, 5e13)
+for temp_c, time_s in ((1000.0, 10.0), (800.0, 120.0)):
+    c, ted = anneal_with_ted(x, c0, "boron", temp_c, time_s, info["Rp_um"] * 1e-4, 5e13)
+    deepest = x[np.nonzero(c >= 1e17)[0][-1]] * 1e3
+    print(f"{temp_c:.0f} C, {time_s:.0f} s: S = {ted['S']:.0f}, C > 1e17 down to {deepest:.0f} nm")
+```
+
+```text
+1000 C, 10 s: S = 629, C > 1e17 down to 135 nm
+800 C, 120 s: S = 4750, C > 1e17 down to 192 nm
+```
+
+Pick a named parameter set; a set used outside its range is refused, not extrapolated:
+
+```python
+from implant_diffusion.diffusivity import intrinsic_diffusivity
+from implant_diffusion.range_tables import range_statistics
+
+for s in ("icf", "fair1981", "fahey1989_suprem", "haddara2000"):
+    print(f"{s:<17} {intrinsic_diffusivity('boron', 1000.0, set=s):.3g} cm^2/s")
+
+for call in (lambda: intrinsic_diffusivity("boron", 1100.0, set="haddara2000"),
+             lambda: range_statistics("boron", 5.0)):
+    try:
+        call()
+    except ValueError as e:
+        print("refused:", e)
+```
+
+```text
+icf               1.4e-14 cm^2/s
+fair1981          1.6e-14 cm^2/s
+fahey1989_suprem  1.77e-14 cm^2/s
+haddara2000       1.13e-14 cm^2/s
+refused: set 'haddara2000' covers boron from 850 to 1000 C only; 1100 C is refused (no extrapolation)
+refused: boron: 5.0 keV is outside the valid range table span.
+```
+
+Check the hand-off file for the device repository, write it, and draw a figure:
+
+```python
+import numpy as np
+from implant_diffusion import interactive
+from implant_diffusion.export import export_structure, structure_payload
+from implant_diffusion.range_tables import build_implant_profile
+from implant_diffusion.ted_anneal import anneal_with_ted
+
+x = np.linspace(0.0, 0.4, 801)
+c0, info = build_implant_profile(x, "boron", 10.0, 5e13)
+c, ted = anneal_with_ted(x, c0, "boron", 1000.0, 10.0, info["Rp_um"] * 1e-4, 5e13)
+res = {"x_um": x, "species": {"boron": c}, "ted": ted,
+       "background": {"type": "n", "concentration_cm3": 1e15},
+       "implants": {"boron": dict(info, dose_cm2=5e13)},
+       "parameter_sets": {"diffusivity": "icf", "mobility": "caughey_thomas1967"}}
+arrays, sidecar = structure_payload(res)        # every check of the file contract; no h5py needed
+print(sidecar["schema_version"], sorted(arrays))
+export_structure(res, "structure")              # structure.h5 + structure.json; needs the [export] extra
+interactive.ted_anneal().savefig("ted.png")     # needs the [plot] extra
+```
+
+```text
+1.0 ['/fields/boron', '/fields/net_doping', '/layers/oxide_thickness', '/layers/x_original_surface', '/mesh/x']
+```
+
+## Models
+
+Longer notes, every module with the printed numbers it reproduces, scope and known limits:
+[`docs/models.md`](docs/models.md). Every named set with its source and range:
+[`docs/parameter_sets.md`](docs/parameter_sets.md). All figures are made by `scripts/make_figures.py` and the GIFs by
+`scripts/make_demos.py`; the footnote under each figure names the source, the sets plotted and the module that
+computed them. Units: um and s in the public API, concentrations in cm⁻³, doses in cm⁻².
+
+### Implant profiles
+
+Gaussian profiles from ICF Table 8.1 range and straggle (eq 8.9); Pearson types I to VII by the Ashworth criteria;
+skewed profiles from the three Gibbons moments (joined half-Gaussian and Edgeworth); local TRIM runs below 10 keV.
+
+| set or builder | source | range | default? |
+|---|---|---|---|
+| Table 8.1 (`build_implant_profile`) | ICF Table 8.1 | B, P, As, Sb, 10-200 keV | yes |
+| Gibbons moments (`build_implant_profile_gibbons`, `_joined`, `_edgeworth`) | Gibbons, Johnson and Mylroie | 10-1000 keV; skewness to 1.20 | |
+| Pearson by type (`build_profile`) | Ashworth, Oven and Mundin 1990 | bell-shaped region only | |
+| local TRIM runs (`trim_range_statistics`) | local SRIM-2008 runs | 0.5-100 keV, B, P, As | |
+
+![Four species at 100 keV](docs/figures/fig01_implant_profiles.png)
+*B, P, As and Sb at 100 keV, 1e15 cm⁻², from Table 8.1. Boron goes deepest and phosphorus next. Table 8.1 puts antimony slightly deeper than arsenic, the species where it disagrees most with other tables (see PROVENANCE).*
+
+![Pearson classification plane](docs/figures/fig02_pearson_plane.png)
+*Left: the skewness-kurtosis plane as `classify_pearson_type` divides it, with the Type II and Type V regions, the
+bell-shape floor and the four Ashworth anchors. Right: a Type II and a Type V profile built against their Gaussian.*
+
+![Ashworth anchors](docs/figures/fig03_pearson_anchors.png)
+*Each of the four Ashworth anchor implants built through the Pearson type its moments select, against the Gaussian
+of the same range and straggle.*
+
+![Three-moment constructions](docs/figures/fig04_three_moment_paths.png)
+*Boron from three Gibbons moments: both the joined half-Gaussian and the Edgeworth series apply at 40 keV; at higher
+energy the Edgeworth series is refused once the skewness passes 1.20 (200 keV is not drawn).*
+
+![Local TRIM runs](docs/figures/fig05_trim_measurements.png)
+*Left: Table 8.1 extrapolated below its 10 keV floor misses the local TRIM runs. Right: the Gibbons kurtosis
+expression (via Ryssel eq 11) reads 5.7 % and 7.7 % high against the two runs that measured it.*
+
+### Masking and lateral straggle
+
+Mask thickness and transmitted dose (ICF eqs 8.15-8.21); two-dimensional implants at a mask edge or opening as the
+depth profile times an erfc lateral factor, with the lateral straggle from a named source.
+
+| set | source | range | default? |
+|---|---|---|---|
+| `gibbons1975` | Gibbons sheets, lateral standard deviation (dR_perp) | 20-150 keV | yes |
+| `furukawa1972` | Furukawa 1972 Table I(a) (sigma_x) | P 40-100 keV, As and B 100 keV | |
+| `hobler1987` | Hobler 1987 eq 10, sigma_x(z) | 10-300 keV, coefficients second-hand (C-41) | |
+| `placeholder` | none: a caller value, flagged in every output | | |
+
+![Masking](docs/figures/fig06_masking.png)
+*Left: arsenic through a gate mask sized by eq 8.16; at 80 keV 2.1e13 cm⁻² passes the mask, at 50 keV 3.1e9 cm⁻².
+Right: phosphorus at 50 keV around an opaque edge, contours of C/C_peak, lateral set `gibbons1975`.*
+
+![Lateral sources](docs/figures/fig07_lateral_sources.png)
+*Phosphorus at 50 keV: the lateral cut from each source (`gibbons1975` 21.5 nm, `furukawa1972` 21.2 nm, `hobler1987`
+23.5 nm at z = Rp) and the depth dependence only Hobler's fit has.*
+
+![Masked implant under anneal](docs/figures/demo_masked_anneal_2d.gif)
+*The masked phosphorus implant spreading under an inert anneal at 1000 °C (diffusivity set `icf`), computed as the
+exact product of two one-dimensional finite-volume solutions.*
+
+### Damage
+
+Kinchin-Pease displacements (eq 8.32), the amorphization threshold (eq 8.34) and the stopping time (eq 8.33).
+
+![Damage](docs/figures/fig08_damage.png)
+*Left: the dose that amorphizes silicon at 100 keV, 3.4e15 cm⁻² for boron, 1.3e14 for phosphorus, 3.5e13 for
+arsenic, against the 5e13 cm⁻² of the section 8.9 example. Right: the stopping time against the later timescales.*
+
+### Diffusion
+
+Intrinsic and concentration-dependent diffusivity (ICF eqs 7.43-7.46) from one named set; predeposition and drive-in;
+field-enhanced diffusion; explicit and finite-volume solvers.
+
+| set | source | range | default? |
+|---|---|---|---|
+| `icf` | ICF Table 7.3 | Si, B, In, As, Sb, P | yes |
+| `fair1981` | Fair 1981, Tables 7.2-7.3 | B, As, Sb, P | |
+| `fahey1989_suprem` | Fahey 1989, Table IV | B, As, Sb, P | |
+| `haddara2000` | Haddara 2000, eq 4 | boron, 850-1000 °C | |
+
+![Diffusivity sets](docs/figures/fig09_diffusivity_sets.png)
+*Intrinsic D of boron, phosphorus, arsenic and antimony from each named set, never mixed; `haddara2000` is drawn
+only over its 850-1000 °C range.*
+
+![Predeposition and drive-in](docs/figures/fig10_predep_drivein.png)
+*The ICF well-design example: an erfc predeposition, then a Gaussian drive-in to the junction.*
+
+![Extrinsic diffusion](docs/figures/fig11_extrinsic.png)
+*At 1000 °C, set `icf`: the built-in field enhancement (eq 7.41) and concentration-dependent D (eqs 7.43-7.44)
+reshaping a profile.*
+
+### Finite-volume solver
+
+Graded-grid Crank-Nicolson with a backward-Euler start-up, conserving dose to 1e-12.
+
+| start-up | source | default? |
+|---|---|---|
+| `giles4` | four backward-Euler half-steps, giles2006 (second-hand) | yes (C-32) |
+| `rannacher2` | two backward-Euler half-steps, rannacher1984 (second-hand) | |
+| `none` | plain Crank-Nicolson | |
+
+![Solver start-up](docs/figures/fig12_solver_startup.png)
+*A sharp box on the graded Vol I test grid: plain Crank-Nicolson rings and goes negative after a few large steps;
+the backward-Euler start-ups damp it and keep second-order convergence.*
+
+![Solver start-up demo](docs/figures/demo_solver_startup.gif)
+*The same box stepped with and without the start-up, against the exact semi-discrete solution.*
+
+### Transient enhanced diffusion
+
+The closed forms of ICF section 8.9: steady supersaturation (eq 8.43) and transient duration (eq 8.47), and an
+anneal that applies them to an implant (box model of figure 8.47, or the depth profile of figure 8.39). An externally
+supplied supersaturation, for example from oxidation, is accepted as a number.
+
+| set | source | range | default? |
+|---|---|---|---|
+| `icf` | ICF eqs 8.43, 8.47 | | yes (C-29) |
+| `stolk1997_E311` | Stolk 1997 eq 16 | refused on evaluation: the prefactor needs Gamma = exp(S_f/k), not held | |
+
+![TED closed forms](docs/figures/fig13_ted_closed_forms.png)
+*Left: supersaturation from set `icf` with Stolk's printed model values (about 4000 at 800 °C, 400 at 1000 °C) and
+his experimental range at 1000 °C as marked points, not a curve. Right: the transient lasts 180 s at 800 °C and
+0.417 s at 1000 °C for phosphorus at 100 keV, 5e13 cm⁻².*
+
+![TED inversion](docs/figures/fig14_ted_inversion.png)
+*Boron 10 keV, 5e13 cm⁻²: 800 °C for 120 s carries the 1e17 cm⁻³ level deeper than 1000 °C for 10 s.*
+
+### Segregation
+
+Dopant exchange across a Si/SiO2 interface (ICF eqs 7.47-7.50), static or advancing; the transport velocity h is a
+caller parameter, since no source here prints it.
+
+![Segregation](docs/figures/fig15_segregation.png)
+*Phosphorus piles up at an advancing interface while boron is drawn into the oxide; right, the boron lost against h.*
+
+### Electrical readout
+
+Junction depth and sheet resistance (ICF eqs 7.1-7.4) with mobility from a named model.
+
+| model | source | range | default? |
+|---|---|---|---|
+| `caughey_thomas1967` | Caughey and Thomas 1967 eq 1, Table I | clamped at 1e20 cm⁻³ | yes |
+| `masetti1983` | Masetti 1983 eqs 1, 4, Table I | warns above 1e20 cm⁻³ | |
+
+![Electrical readout](docs/figures/fig16_electrical_readout.png)
+*Left: low-field mobility from both models. Right: the well-design boron well, 867 ohm/sq with `caughey_thomas1967`
+and 571 ohm/sq with `masetti1983`, against the 900 ohm/sq ICF prints.*
+
+## Refusals and limits
+
+- Energies outside a table: Table 8.1 below 10 or above 200 keV, a lateral source outside its energies.
+- A Pearson point outside every type region or below the bell-shape floor; Edgeworth past a skewness of 1.20.
+- A diffusivity set outside its stated range (`haddara2000` outside 850-1000 °C), a species a set does not have, or
+  anything other than one set name (sets are never combined).
+- The TED set `stolk1997_E311` on evaluation (its prefactor has no source, C-29); a supersaturation hook given
+  together with an override.
+- A lateral `placeholder` is run but flagged as `status: placeholder` in every output; `hobler1987` is flagged
+  second-hand. Tilted implants are refused.
+- Unknown mobility models, start-ups or boundary kinds; a structure file whose version, units or hash do not match.
+- Not modelled: channeling tails, dose reflection at low energy, solid-solubility clipping, the boron side of the
+  field effect, oxidation itself (only its supersaturation and growth rate are accepted). Each limit and the reason
+  for it: [`docs/models.md`](docs/models.md#known-limits).
+
+## Repository layout
+
+```text
+src/implant_diffusion/       the library (no printing, no plotting at import); data/examples/ holds the example recipes
+src/implant_diffusion/interactive.py   plot functions for the notebooks (matplotlib imported inside them)
+src/implant_diffusion/solvers/         the finite-volume solver
+examples/                    YAML recipes (Fig. 8.35 pair); notebooks/explore_implant.ipynb, explore_anneal.ipynb
+scripts/make_figures.py      every figure in docs/figures/ and the V5 text report
+scripts/make_demos.py        the three GIFs in docs/figures/
+scripts/data/                sourced numbers plotted but not computed (Stolk's printed supersaturations)
+scripts/legacy/              the 13 v1 module scripts, same output as before
+docs/                        models.md, parameter_sets.md, figures/
+tests/                       pytest suite; tests/data/ holds the expected figure report
+specs/                       one spec per milestone (I1-I9)
+.binder/                     Binder setup (installs the interactive extra)
+.agent/                      notes and tools for coding agents
+PROVENANCE.md, DECISIONS.md, CHANGELOG.md, CITATION.cff, LICENSE
+```
+
+## Testing
+
+```bash
+pip install -e ".[dev]"
+ruff check .
 pytest -q
 ```
 
-`pytest -q` runs every module's checks, so it replaces the old
-thirteen-line shell loop. The HDF5 export tests need h5py, which the
-`dev` extra installs; without it they are skipped with that reason.
-Each module still prints and asserts its own checks when run as a
-script, and the top-level files of the same names stay as thin
-wrappers:
+`pytest -q` runs every module's numbered self-test checks (one test per check), the benchmarks of each milestone
+spec, the notebook and plot-function tests, and regenerates every figure. CI runs ruff and pytest on Python 3.10 to
+3.13, runs the legacy scripts, regenerates every figure and diffs the figure report against
+`tests/data/figures_report_expected.txt` (gate V5; pixels are not compared):
 
-```
-python3 diffusivity.py        # or: python3 -m implant_diffusion.diffusivity
-```
-
-Constants have two modes (milestone I2, `constants.py`): `exact`, the
-default (CODATA 2022 k_B, Celsius + 273.15), and `book_examples`
-(8.617e-5 eV/K, Celsius + 273), which the checks that reproduce a
-printed worked example use. Book-mode values land about one percent
-under the printed numbers because the book writes kelvin as Celsius
-plus 273; those checks allow 2.5 percent. Every run prints its mode.
-Details in `PROVENANCE.md` and `DECISIONS.md` (D-4, D-12).
-
-## Figures
-
-```
-pip install -e .[plot]
-python3 figures/make_figures.py --report /tmp/figures_report.txt
+```bash
+python scripts/make_figures.py --outdir /tmp/figs > /tmp/figures_report.txt
+diff tests/data/figures_report_expected.txt /tmp/figures_report.txt
 ```
 
-Fourteen figures into `figures/` (or `--outdir`), drawn on the source's own axes so
-each can sit beside its printed counterpart. Every curve is computed by
-the modules. None is copied from a printed plot. Each caption carries
-its conditions, their source, and the module that produced the curves.
-The report is a text summary of what every figure plots; CI regenerates
-the figures from a clean checkout and diffs that report against
-`tests/data/figures_report_expected.txt` (gate V5). PNG pixels are not
-compared, since they depend on the platform's font rasterizer.
+The HDF5 tests skip when h5py is missing. Each module still prints and asserts its own checks when run as a script:
+`python scripts/legacy/<name>.py` (or `python -m implant_diffusion.<name>`), for example
+`python scripts/legacy/diffusivity.py`. Constants have two modes: `exact` (default, CODATA 2022) and `book_examples`
+(the ICF worked-example arithmetic); every run prints its mode (D-4, D-12).
 
-**What the junction measures.** Caughey and Thomas mobility against
-doping, the fit behind ICF figure 7.15, and the drive-in profile it
-turns into a sheet resistance of 867 ohm/sq against the printed 900.
+## Provenance, decisions and the suite
 
-![Electrical readout](figures/fig12_electrical_readout.png)
-
-**Where the printed tables run out.** Below 10 keV every table here
-stops, and extrapolating one misses the measured runs by up to 95
-percent. On the right, the only estimated quantity in the project
-against the two runs that measured it.
-
-![Local TRIM runs](figures/fig11_trim_measurements.png)
-
-**Dopant crossing into a growing oxide.** Phosphorus piles up at the
-advancing interface while boron is drawn in and depletes, from one
-solver and the eq 7.50 coefficients alone.
-
-![Interface segregation](figures/fig13_segregation.png)
-
-**Four species at one energy.** Heavier ions stop shallower, with every
-moment from Table 8.1.
-
-![Implant profiles](figures/fig01_implant_profiles.png)
-
-<details>
-<summary>All fourteen figures</summary>
-
-| File | Content |
-|---|---|
-| `fig01_implant_profiles.png` | B, P, As, Sb at 100 keV from Table 8.1 |
-| `fig02_pearson_plane.png` | Ashworth classification plane with the four anchors |
-| `fig03_pearson_anchors.png` | Each anchor built as its own Pearson type |
-| `fig04_masking.png` | Gate masking, both transmitted doses |
-| `fig05_predep_drivein.png` | Predeposition and drive-in |
-| `fig06_diffusivities.png` | Arrhenius fan, six species |
-| `fig07_extrinsic.png` | Field enhancement and concentration-dependent D |
-| `fig08_ted_closed_forms.png` | Supersaturation and TED duration against temperature |
-| `fig09_ted_inversion.png` | The TED temperature inversion |
-| `fig10_three_moment_paths.png` | Joined half-Gaussian and Edgeworth, and where each stops |
-| `fig11_trim_measurements.png` | Low-energy band and the measured kurtoses |
-| `fig12_electrical_readout.png` | Mobility, sheet resistance and junction depth |
-| `fig13_segregation.png` | Interface pile-up, depletion, and the h sweep |
-| `fig14_damage.png` | Amorphization threshold and the stopping time |
-
-</details>
-
-Four figures have no printed counterpart: the Pearson classification
-plane, showing where the four anchor implants fall and which type each
-builds as; the comparison of the two three-moment constructions, which
-shows where each one runs out; the local TRIM results, which show what
-extrapolating the printed tables below 10 keV costs and how the
-kurtosis estimate reads against measurement; and the damage figure,
-which puts the amorphization threshold and the stopping time beside
-the implant they bound.
-
-Implant panels show no channeling tails. Gaussian and Pearson curves
-cannot produce one, so their absence is honest rather than a modelling
-choice.
-
-## Requirements
-
-Python 3.10 or later and numpy 2.x, needed for `np.trapezoid`; scipy, for
-the banded solve of the finite-volume solver (`solvers/fvm.py`) and as the
-reference erfc of the `extrinsic.py` self-test. Optional: h5py (`.[export]`),
-imported only when a structure file is written or read; matplotlib
-(`.[plot]`), imported only by `figures/make_figures.py`; pytest, ruff, PyYAML,
-h5py and matplotlib (`.[dev]`).
-
-## Scope
-
-This project models what happens to dopant put into silicon by an
-implanter: where it lands, what damage it leaves, how it moves during an
-anneal, and what the resulting junction measures electrically.
-
-Dopant motion under a point-defect perturbation is in scope whatever drives
-the perturbation. Implant damage drives it here, and that is transient
-enhanced diffusion, computed from eq 8.43. A perturbation from elsewhere is
-accepted as a number: `anneal_with_ted` takes a `supersaturation_override`,
-and `segregation.py` takes an oxide growth rate. Nothing here models
-oxidation, and no module computes an oxide thickness.
-
-The companion Deal-Grove project owns oxide growth and supplies those
-numbers through a file, never an import: its `thermal_history.json`
-(arrays `t_min`, `T_C`, `x_oxide_um` and an optional
-`oed_supersaturation` block, or null with a reason) is where a caller
-takes the supersaturation and the growth rate from. In the other
-direction, `export_structure` writes `structure.h5` with a JSON sidecar
-for the device repo: the solver grid in um, each dopant's chemical
-concentration and the net doping in cm^-3 (activation assumed full: no
-solubility clip), with the constants mode, the diffusivity set, the
-mobility model and every warning recorded. Those files are the whole
-coupling; each project runs standalone.
-
-## Known limits
-
-Each limit follows from what the sources print, and `PROVENANCE.md`
-says what would lift it.
-
-**Range sources disagree.** Table 8.1 is primary and carries two
-moments, so a Pearson profile on it needs shape moments from the
-caller, in practice the four Ashworth anchors. Gibbons prints three
-moments for boron, phosphorus, arsenic and antimony from 10 to 1000
-keV, so `build_implant_profile_gibbons` builds a four-moment Pearson
-at any tabulated energy, taking every moment off one page rather than
-blending stopping models. Straggle (the standard deviation dRp itself,
-not its square, the variance) differs between the two sources by +19 to
-+46 percent for boron and +63 to +133 percent for antimony
-(`range_tables.py` test 10, Table 8.1 against Gibbons). Local SRIM runs
-narrow which to trust without settling it; test 12 asserts only the
-part that holds across species. One piece is settled: a Monte Carlo
-run at arsenic 100 keV puts Table 8.1 within 4.4 percent on straggle
-while Gibbons falls 17 percent short, the same direction as boron, so
-Lindhard-Scharff-Schiott underestimates straggling consistently and
-the apparent arsenic exception belonged to the analytic SRIM number
-used as arbiter.
-
-**Kurtosis is inferred rather than tabulated.** No source here prints
-kurtosis against energy. Gibbons' universal expression, beta = 2.8 +
-2.4 gamma squared, is corroborated by the anchors only over about
-0.26 <= |gamma| <= 0.85, and it reads high against both TRIM runs that
-measured it, boron at 40 keV by 7.7 percent and arsenic at 2 keV by
-5.7. The two differ in skew sign, in mass and by three decades of
-energy, so the bias belongs to the fit. Counting statistics put about
-0.05 on the arsenic kurtosis and 0.02 on the boron one, so eq 11 misses
-by four and ten standard errors rather than by scatter. It is large
-enough to select a different Pearson type near a classification
-boundary, which is what happens to the arsenic run, and small enough
-that the resulting profiles differ by under 6 percent in junction
-depth. TRIM writes all
-four range moments under the same definitions as eqs 8.10 to 8.13, so
-further runs keep replacing estimate with measurement. Two
-constructions avoid it entirely, building from three moments: the
-joined half-Gaussian to a skewness of 1.0 and the Edgeworth from there
-to 1.20. Between them they cover 117 of the 124 tabulated entries.
-
-**Below 10 keV the tables run out and local runs take over.** Every
-printed table here stops at 10 keV, above the whole modern low-energy
-implant range. Thirteen TRIM runs carry range and straggle from 0.5 keV
-up to that floor for all three species. They are not a convenience:
-extrapolating Table 8.1 into the band misses them by up to 95 percent,
-and not even with a consistent sign between species. Two moments only,
-so profiles built there are Gaussian unless the caller supplies shape.
-
-**Table 8.1 is weakest at its own bottom row.** Each species has a run
-sitting on a tabulated energy, which allows a direct comparison with no
-interpolation in between. Table 8.1 averages 19.5 percent range error
-against measurement at 10 keV and 2.5 percent above it, with the sign
-changing between species at the floor. So the 10 keV entries deserve
-caution even where they are used directly, and the degradation explains
-why extrapolating past them goes so badly.
-
-**Dose is delivered rather than implanted.** Light ions reflect off the
-surface at low energy, and the runs measure it: boron loses 8.3 percent
-of incident dose at 500 eV, falling smoothly to 2.8 percent by 10 keV.
-Phosphorus loses under a percent, arsenic none. Nothing here models
-that, so an implanted dose is treated as fully delivered.
-
-**Strongly skewed profiles have no construction here.** Seven deep
-boron entries exceed a skewness of 1.20, where the Edgeworth series
-grows a second maximum and stops describing a single implant. Both
-three-moment builders refuse there rather than return a two-peaked
-profile.
-
-**ni(T) is extrapolated.** The chapters print ni at one temperature.
-The Athena manual gives the functional form but keeps its constants in
-unavailable files, so the constants come from Morin and Maita, whose
-fit was measured below 700 K. It reproduces the one printed value to
-0.9 percent, the only check available.
-
-**No cross-species field.** The chapters print the internal field for
-one species only, so the boron side of figure 7.18 is out of scope.
-
-**Dose is conserved unless segregation is switched on.** Every solver
-here uses a no-flux surface, so dopant cannot leave the wafer.
-`segregation.py` opens that boundary through eqs 7.49 and 7.50, but
-its mass transport velocity h appears in none of the sources here, so
-it is a caller parameter. The self-tests bracket both limits: h = 0
-returns the mirror boundary exactly, and a large h pins the interface
-at the printed segregation ratio.
-
-**Mobility is fitted rather than tabulated.** Eq 7.4 needs mobility against
-local doping. Caughey and Thomas supply it as a four-parameter fit to
-Irvin's resistivity curves, stated good to 10 percent up to 1e20
-cm-3, and the model is clamped at that bound rather than extrapolated
-into degenerate doping.
-
-**Nothing is clipped at solid solubility.** Only one solubility value
-is printed here, boron at 950 C, and Trumbore gives curves rather than
-numbers for boron, phosphorus and arsenic, none of them reaching the
-temperatures this project anneals at. No ceiling is applied without a
-source for it. The limit is not currently binding: boron at 30 keV reaches solubility
-near 3e15 cm-2, one to two decades above the doses modelled here, and
-the mobility bound arrives at the same place. Together they mark the
-project boundary at degenerate doping. `PROVENANCE.md` tabulates the
-crossing.
+- [`PROVENANCE.md`](PROVENANCE.md): the source of every constant, with status words; [`DECISIONS.md`](DECISIONS.md):
+  every choice a source left open (append-only); [`specs/`](specs/): the milestone specs the code implements.
+- The suite: an oxidation repository, this one and a device repository, planned in the suite's plan (Vol I). The
+  repositories never import each other. The oxidation repository's `thermal_history.json` supplies the growth rate
+  and OED supersaturation this one accepts as numbers; this one writes `structure.h5` with its JSON sidecar (grid,
+  each dopant, net doping, the sets used and every warning), which the device repository reads.
+- Cite with [`CITATION.cff`](CITATION.cff), and cite the physics sources below and in `PROVENANCE.md`. Licence: MIT
+  ([`LICENSE`](LICENSE)).
 
 ## References
 

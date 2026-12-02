@@ -6,8 +6,8 @@ said here and no code uses it; the model falls back to something
 simpler instead.
 
 Module names below (`moments.py`, `range_tables.py`, ...) are files in
-`src/implant_diffusion/` since milestone I1; the top-level files of the
-same names are thin wrappers. Self-test "test n" means numbered check n
+`src/implant_diffusion/` since milestone I1; thin wrappers of the same
+names live in `scripts/legacy/` (moved from the repository root, D-27). Self-test "test n" means numbered check n
 of the module's `_selftest`, run by `tests/test_<module>.py` as
 `test_<module>_check_<n>`.
 
@@ -463,41 +463,66 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Integration file (writer side) | N_A 1e16, N_D 1e17 cm^-3 (spec Parameters, Vol I ch05); grid 0-2 um, 201 nodes, junction 0.995 um (D-25); doses 9.95e12 and 1.005e12 cm^-2 at T6 | `test_abrupt_junction_payload_doping_and_dose`, `test_abrupt_junction_file_for_vbi_0p77384` | design choice (inputs); own calculation (doses) |
 | V_bi of that file | 0.77384 V, asserted by the device repo (T-I9-1) | Vol I ch05 "Cross-repository check", own calc `figures/src/F11_pn_equilibrium.py` (tcad-plan registry `bench.pn.Vbi`, recomputed VR#21); `test_vbi_0p77384_from_file_doping` skipped | own calculation (not asserted here) |
 
-### figures/make_figures.py
+### interactive.py and examples.py (D-29)
 
-The figure script lives in `figures/` since I9 (Vol I ch03 docs item 8;
-before I9 it was `src/implant_diffusion/figures.py` with a root wrapper).
-It starts from matplotlib's defaults with DejaVu Sans pinned, and writes a
-text report of what each figure plots; CI diffs that report against
-`tests/data/figures_report_expected.txt` (gate V5, D-26). Every caption
-names its conditions, their source and the computing module
-(`tests/test_figures.py` checks the "Computed by" sentence).
+`interactive.py` holds the plot functions the notebooks in `examples/notebooks/` call. Every curve comes from the
+modules above with the set named in the figure; a refusal is drawn as text, and package warnings are written under
+the plot. Its own numbers are slider defaults and one demonstration problem:
 
-Every curve is computed by the modules above. No figure traces,
-digitizes, or redraws printed data; axes and labeling follow the
-source so panels can be compared side by side.
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| Defaults of `ted_anneal` | B 10 keV, 5e13 cm-2; 800 C 120 s against 1000 C 10 s | the Fig. 8.35 pair of `examples/` and fig14 | as those (D-22) |
+| Defaults of `electrical_readout` | Cs 4e17 cm-3, Dt 3.7e-9 cm2, background 1e15 cm-3; 867 ohm/sq | the well-design example (predep.py, electrical.py ledgers); `tests/test_interactive.py` | regression |
+| Defaults of `implant_profile`, `masked_implant`, `pearson_shape` | B 40 keV; P 50 keV 1e15 cm-2 gibbons1975; gamma 0.5, beta 3.5, Rp 100 nm, dRp 40 nm | design choice (slider starting points inside every table) | design choice |
+| `solver_startup` problem | unit box 0.2 um wide, 200 uniform cells over 1 um, D 1 um2/s, t 1 ms; reference = default start-up with 4096 steps | own construction, not the Vol I F8 grid (that one lives in `tests/fvm_reference.py`) | design choice |
+| Style | STYLE and PALETTE equal to `scripts/make_figures.py` | `tests/test_interactive.py::test_style_matches_make_figures` | design choice (D-28) |
+
+`examples.py` returns paths of the example recipes packaged under `implant_diffusion/data/examples/`, byte-identical
+copies of `examples/` (`tests/test_examples_packaged.py`); it reads nothing and adds no loader (D-22).
+
+### scripts/make_figures.py and scripts/make_demos.py
+
+The figure script is `scripts/make_figures.py` and writes to `docs/figures/`
+(D-27); from I9 to D-27 it was `figures/make_figures.py` (Vol I ch03 docs
+item 8), before I9 `src/implant_diffusion/figures.py` with a root wrapper.
+Since D-28 every figure uses the style shared with the oxidation repo
+(matplotlib defaults, DejaVu Sans, one palette, one data marker), a
+sentence-case title and a grey footnote naming the source, the parameter
+sets and the computing module; `tests/test_figures.py` checks title and
+footnote. The script writes a text report of what each figure plots, at
+6 significant digits; CI diffs it against
+`tests/data/figures_report_expected.txt` (gate V5, D-26, D-28).
+
+Every curve is computed by the package. The only plotted numbers not
+computed by the package are Stolk's printed supersaturations in fig13,
+read from `scripts/data/stolk1997_supersaturation.csv`, whose rows carry
+their own source and status. No figure traces, digitizes or redraws
+printed data. Refused combinations are not drawn (D-28).
 
 | Figure | Conditions | Source of those conditions |
 | --- | --- | --- |
-| Species comparison | B, P, As, Sb at 100 keV, 1e15 cm-2 | Table 8.1 moments via range_tables.py |
-| Pearson classification plane | Regions I to VI, the Gaussian point, and the four anchors in the gamma-beta plane | Ashworth classification criteria; anchor moments from the figure captions |
-| Each anchor through its Pearson type | All four anchor implants, each built as type IV, I or VI against its Gaussian | Ashworth figure captions |
-| Masking | As at 50 and 80 keV, 2e15 cm-2, CB = 1e16 | gate-masking example |
-| Predeposition and drive-in | 950 C for 5.5 s; Dt = 3.7e-9 cm2 at 1100 C | well-design example |
-| Diffusivity against temperature | 800 to 1200 C, six species | Tables 7.2 and 7.3 |
-| Extrinsic diffusion | 1000 C, where ni is printed | Figures 7.18 and 7.19 conditions |
-| TED closed forms | 100 keV P, 5e13 cm-2, 650 to 1050 C | section 8.9 example |
-| TED inversion | Stated stand-in implant (see Stated values) | Figure 8.35 text claims |
-| Three-moment constructions | Boron 40 to 200 keV | Gibbons section 4.3; the second maximum is measured rather than assumed |
-| Local TRIM runs | 0.5 to 100 keV, three species | Run conditions given per entry in range_tables.py |
-| Electrical readout | Mobility 1e14 to 1e21 cm-3; the well-design drive-in | Caughey and Thomas eq 1 with Table I, the fit behind figure 7.15; 867 ohm/sq against the printed 900 |
-| Interface segregation | 1e18 cm-3 under 30 min wet oxidation at 1000 C; h swept 1e-12 to 1e-6 cm/s | Figure 7.21 shape; eqs 7.49 and 7.50. Direction follows from eq 7.50 alone |
-| Damage and timescales | 100 keV at 5e13 cm-2; eq 8.33 over three species and three energies | Eq 8.34 with Gibbons nuclear stopping; recombination and anneal times from section 8.8 |
+| fig01 species comparison | B, P, As, Sb at 100 keV, 1e15 cm-2 | Table 8.1 moments via range_tables.py |
+| fig02 Pearson plane | Regions I to VI from `classify_pearson_type`, Type II and Type V curves, the bell floor, the four anchors; panel (b) Type II and Type V profiles built from Rp 0.80, dRp 0.05 um, 1e14 cm-2 | Ashworth criteria eqs 10, 13, 16 and figure captions; the Type II and V moment vectors are own constructions (D-8) |
+| fig03 anchors through their type | All four anchor implants, 1e15 cm-2, each against its Gaussian | Ashworth figure captions |
+| fig04 three-moment constructions | Boron 40 keV joined half-Gaussian and Edgeworth; Edgeworth at higher energies until refused (200 keV refused, not drawn) | Gibbons section 4.3, eqs 4.7-4.11 |
+| fig05 local TRIM runs | 0.5 to 100 keV, three species; measured kurtoses against Gibbons eq via Ryssel eq 11 | Run conditions per entry in range_tables.py |
+| fig06 masking | (a) As at 50 and 80 keV, 2e15 cm-2, CB 1e16 through the gate mask; (b) P 50 keV, 1e15 cm-2 at an opaque edge, lateral set gibbons1975 | Gate-masking example, eqs 8.15-8.21; D-5 |
+| fig07 lateral sources | P 50 keV: gibbons1975 (default), furukawa1972, hobler1987 at z/Rp = 1 (second-hand, C-41); the placeholder has no source and is not drawn | lateral.py ledger |
+| fig08 damage and timescales | Eq 8.34 threshold at 100 keV for three species against 5e13 cm-2; eq 8.33 stopping times | Gibbons nuclear stopping; section 8.8 times |
+| fig09 diffusivity sets | 800 to 1200 C; icf, fair1981, fahey1989_suprem, haddara2000 (boron, 850 to 1000 C only), never mixed | Tables 7.2, 7.3; Fair 1981; Fahey 1989 Table IV; Haddara 2000 eq 4 |
+| fig10 predeposition and drive-in | 950 C predep; Dt = 3.7e-9 cm2 drive-in; substrate 1e15 | Well-design example |
+| fig11 extrinsic diffusion | 1000 C, set icf; panel (b) D scale and time are stated stand-ins | Figures 7.18 and 7.19 conditions |
+| fig12 solver start-up | Graded 78-cell grid, unit box, D = 1, T = 0.001 (`tests/fvm_reference.py`); start-ups none, rannacher2, giles4 | Vol I ch03 Fig F8 prototype; rannacher1984, giles2006 (C-32) |
+| fig13 TED closed forms | P 100 keV, 5e13 cm-2, 650 to 1050 C, set icf; Stolk model points 800 C ~4000 and 1000 C ~400 (verified in print, p.6047), experiment band 20-200 at 1000 C (second-hand, specs/I7_ted.md) | Section 8.9 example; `scripts/data/stolk1997_supersaturation.csv` |
+| fig14 TED inversion | B 10 keV, 5e13 cm-2; 1000 C 10 s against 800 C 120 s | Figure 8.35 claims, stated stand-in implant |
+| fig15 segregation | (a) uniform 1e18 cm-3 under 30 min wet oxidation at 1000 C, P and B; (b) boron 1e15 cm-2 Gaussian, 1800 s, h swept 1e-12 to 1e-6 cm/s | Figure 7.21 shape; eqs 7.49, 7.50 |
+| fig16 electrical readout | Mobility 1e14 to 1e20 cm-3 for caughey_thomas1967 (default, clamped at 1e20) and masetti1983; well-design drive-in, 867 ohm/sq (CT) and 571 ohm/sq (Masetti) against the printed 900 | Caughey and Thomas eq 1, Table I; Masetti eqs 1, 4, Table I |
 
-Labels inside the axes are positioned by measurement: plotted data is
-rasterized to an occupancy grid and each candidate position is scored
-against that grid, the legend, and every label already placed, so a
-label cannot rest on a curve or another label when the data changes.
+| Demo (scripts/make_demos.py) | Conditions | Source |
+| --- | --- | --- |
+| demo_ted_inversion.gif | B 10 keV, 5e13 cm-2 at 1000 C for 10 s and at 800 C for 10 s D(1000)/D(800), equal ordinary Dt; sets icf | Figure 8.35 pair (examples/), design choice of equal Dt (D-28) |
+| demo_masked_anneal_2d.gif | P 50 keV, 1e15 cm-2 at an opaque edge, gibbons1975; inert anneal at 1000 C up to 1800 s, D from set icf; exact product of two 1D `diffuse_fvm` solves | D-28 |
+| demo_solver_startup.gif | The fig12 problem stepped with dt = T/4: exact, none, giles4 | As fig12 |
 
 Two figure-only notes. The concentration-dependent panel normalizes
 each case to the same surface diffusivity, so it compares shapes, not
