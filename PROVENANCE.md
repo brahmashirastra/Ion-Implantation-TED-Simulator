@@ -211,8 +211,27 @@ energy and damage model appear with each run in range_tables.py.
 | Single-Arrhenius intrinsic fits | Table 7.2, transcribed verbatim | All six species match. The book's own 7.2 against 7.3 cross-check, 3.4 percent |
 | ni = 7.14e18 cm-3 at 1000 C | Tables 7.2 and 7.3 | The single sourced ni value |
 | Carrier ratio, max(C, ni) / ni | Table 7.3 example arithmetic | Ratio 14.0 for 1e20 doping |
-| ni(T) functional form | Athena eq 3-7, parameters named in the MATERIAL statement, section 6.35 | Constants from Morin and Maita fit the same form; reproduces 7.14e18 at 1000 C to 0.9 percent (test 8). Extrapolation, see below |
+| ni(T) functional form | Athena eq 3-7, parameters named in the MATERIAL statement, section 6.35 | Constants from Morin and Maita fit the same form; reproduces 7.14e18 at 1000 C to 0.8 percent with exact constants, 0.9 with the book's (test 8). Extrapolation, see below |
 | Exact charge neutrality | Athena eq 3-6 | Limits verified in both directions; the Table 7.3 example lands inside its own tolerance under exact neutrality (tests 9 and 10) |
+
+Named diffusivity sets (milestone I3; never combined, one name per call, default `icf`; D-13, D-14):
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| `icf` | Table 7.3 above (`TABLE_7_3` is this set) | plummer2023icf Table 7.3 p.333; registry `diff.icf.t73.*` verified-image (In and Si rows: this ledger) | verified in print |
+| `fair1981` B D0, D+ | 0.037 and 0.76 cm^2/s, both 3.46 eV | fair1981_ch7 Table 7.2 (book p.342); registry `diff.fair1981.B.*` verified-image | verified in print (registry verified-image) |
+| `fair1981` As D0, D- | 0.066 / 3.44 and 12.0 / 4.05 (cm^2/s / eV) | fair1981_ch7 Table 7.3 (book p.344); registry `diff.fair1981.As.*` verified-image | verified in print (registry verified-image) |
+| `fair1981` P, Sb | same terms as icf (three-term P) | Vol I ch03 tab:imp:dsets; no registry row | second-hand |
+| `fahey1989_suprem` B | 0.278 + 0.23 cm^2/s, both 3.40 eV | fahey1989 Table IV; registry `diff.fahey1989.B.*` verified-image | verified in print (registry verified-image) |
+| `fahey1989_suprem` As | 8.0 + 12.8 cm^2/s, both 4.05 eV | fahey1989 Table IV; registry `diff.fahey1989.As.*` verified-image | verified in print (registry verified-image) |
+| `fahey1989_suprem` P | D0 3.84 / 3.66; D- and D= as Fair | Vol I ch03 tab:imp:dsets; D-2 (maintainer, 2026-12-01), C-45; registry note on the fahey1989 rows | second-hand |
+| `fahey1989_suprem` Sb | as Fair | Vol I appB tab:b-diff; registry note | second-hand |
+| `haddara2000` B | 7.87 cm^2/s, 3.75 eV, stored as an intrinsic total `Dint` | haddara2000 eq 4, PDF p.4 (printed p.1978), page image read 2026-12-02; registry `diff.haddara.B.*` verified-image | verified in print |
+| `haddara2000` B range | 850 to 1000 C inclusive; refused outside | Vol I ch03 "The sets"; the paper's anneals at 850, 900, 1000 C are printed on haddara2000 PDF p.3 (printed p.1977), read 2026-12-02 | verified in print (measurement temperatures); the use as a validity range is second-hand |
+| `haddara2000` P low-T fit | 1.71e-3 cm^2/s, 2.81 eV, not exposed | haddara2000 eq 3 (PDF p.4); the text states no range for it (T-I3-3, D-7, D-13) | open |
+| Intrinsic D at 1000 C, icf, exact constants | B 1.397e-14, P 1.338e-14, As 1.423e-15, Sb 1.822e-15 cm^2/s; B 3.657e-17 (800 C), 9.209e-16 (900 C), 1.426e-13 (1100 C) | own calc tcad-plan `figures/src/ch02_ch03_checks.py`; tests in `tests/test_diffusivity_sets.py`, class T2 | own calculation |
+| Set ratios at 1000 C | Fair/ICF B 1.148, As 1.903, P 1.000, Sb 1.000; Fair/ICF As 3.249 (800 C), 2.453 (900 C), 1.540 (1100 C); Fahey/ICF B 1.264, As 1.358, P 0.998; Haddara/ICF B 0.664 (900 C), 0.806 (1000 C) | own calc tcad-plan `figures/src/ch02_ch03_checks.py` and `figures/src/F7_diffusivity.py`; class T2 on the spec's quoted digits | own calculation |
+| Table 7.3 sum over Table 7.2 fit at 1000 C | B 0.0 %, P +5.2 %, As -3.3 %, Sb -9.1 % | own calc tcad-plan `figures/src/F7_diffusivity.py`; tolerance 0.5 percentage points (spec) | own calculation |
 
 ### solver.py
 

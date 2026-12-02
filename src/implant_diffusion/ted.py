@@ -215,6 +215,8 @@ def ted_dt_cm2(species, temp_c, rp_cm, dose_cm2, depth_cm=None):
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    from .diffusivity import set_banner
+    print(set_banner())  # I3: and its diffusivity set
     from .range_tables import range_statistics
 
     check("1")

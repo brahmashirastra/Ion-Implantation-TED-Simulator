@@ -232,6 +232,8 @@ def diffuse_variable(x_um, c0_cm3, d_of_c, time_s, surface_c_cm3=None,
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    from .diffusivity import set_banner
+    print(set_banner())  # I3: and its diffusivity set
     from scipy.special import erfc as sp_erfc
 
     from .solver import diffuse

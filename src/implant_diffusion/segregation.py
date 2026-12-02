@@ -335,6 +335,8 @@ def diffuse_with_moving_interface(x_um, c0_cm3, d_cm2s, time_s, species,
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    from .diffusivity import set_banner
+    print(set_banner())  # I3: and its diffusivity set
     from .diffusivity import intrinsic_diffusivity
     from .solver import diffuse
 

@@ -133,6 +133,8 @@ def junction_depth_um(dt_cm2, surface_cm3, background_cm3):
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    from .diffusivity import set_banner
+    print(set_banner())  # I3: and its diffusivity set
     from .diffusivity import lumped_intrinsic
     from .extrinsic import diffuse_variable
 

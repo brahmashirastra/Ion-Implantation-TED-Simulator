@@ -27,7 +27,7 @@ unsourced, and names the project boundary.
 | `moments.py` | Profile moments, eqs 8.10 to 8.13 | Gaussian returns gamma 0, beta 3 exactly |
 | `profiles.py` | Gaussian (eq 8.9); Pearson types I, III, IV, VI, VII (Ashworth 1990); joined half-Gaussian and Edgeworth (Gibbons) | Moment round trips for every type; Gibbons Tables 4.2 and 4.3 |
 | `range_tables.py` | Table 8.1; Gibbons moments for B, P, As, Sb, silicon and silicon dioxide; SRIM cross-check; Ashworth anchors; local TRIM runs from 0.5 to 100 keV | Transcription checks; cross-source variance measured; eq 11 against two measured kurtoses; arsenic straggle anomaly settled by Monte Carlo |
-| `diffusivity.py` | D(T) and D(C), eqs 7.43 to 7.46; ni(T); charge neutrality | Table 7.3 example: 1.43e-15 and 1.66e-14 cm2/s (book_examples); ni(1000 C) to 0.8% |
+| `diffusivity.py` | D(T) and D(C), eqs 7.43 to 7.46, from one named set (`icf` default, `fair1981`, `fahey1989_suprem`, `haddara2000` boron overlay; I3); ni(T); charge neutrality | Table 7.3 example: 1.43e-15 and 1.66e-14 cm2/s (book_examples); ni(1000 C) to 0.8% |
 | `solver.py` | Explicit Fick solver, eqs 7.35 to 7.39 | Eq 8.9 spreading law; eq 7.38 stability limit |
 | `ted.py` | TED closed forms, eqs 8.36 to 8.48 | Prefactors 1.22e-2 and 3.08e-15; the temperature anomaly |
 | `ted_anneal.py` | Implant plus TED anneal, fig 8.47 box or the fig 8.39 depth profile; per-species enhancement from eq 7.52; accepts an externally supplied supersaturation | Both figure 8.35 claims, inversion included; boron unchanged by eq 7.52 |

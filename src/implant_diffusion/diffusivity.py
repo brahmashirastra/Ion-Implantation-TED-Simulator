@@ -46,18 +46,44 @@ Units: Celsius at the interfaces, D in cm^2/s, concentrations cm^-3.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
 
 from . import constants
 from .adapters import celsius_to_kelvin, kt_ev
 
 NI_1000C = 7.14e18         # ni at 1000 C, cm^-3 (Table 7.2, worked example)
 
-# Table 7.3, transcribed verbatim. Each entry is (prefactor cm^2/s,
-# activation energy eV). Keys: D0 neutral, Dp singly positive, Dm singly
-# negative, Dmm doubly negative. Missing entries in the printed table
-# are simply absent here. dopant_type names which carrier the charged
-# terms follow (eqs 7.43 and 7.44).
-TABLE_7_3 = {
+# Named diffusivity parameter sets (milestone I3, specs/I3_diffusivity_sets.md). Each set comes from one
+# source and is never combined with another; a call names exactly one set, default `icf`. Each entry is
+# (prefactor cm^2/s, activation energy eV). Keys: D0 neutral, Dp singly positive, Dm singly negative, Dmm
+# doubly negative; Dint an intrinsic total with no charge-state split (Haddara). Absent terms are absent.
+# dopant_type names which carrier the charged terms follow (eqs 7.43 and 7.44). Sources and status words:
+# PROVENANCE.md, "diffusivity.py".
+
+
+class DiffusivitySetError(ValueError):
+    """Unknown set, species absent from a set, temperature outside a set's range, or intrinsic-only set."""
+
+
+@dataclass(frozen=True)
+class DiffusivitySet:
+    """One source's diffusivity terms. Frozen, with read-only tables."""
+
+    name: str
+    source: str
+    components: Mapping[str, Mapping[str, tuple[float, float]]]
+    temp_range_c: Mapping[str, tuple[float, float]]  # species -> (low, high) C; absent: no stated range
+    intrinsic_only: bool = False
+
+
+def _freeze(table):
+    return MappingProxyType({sp: MappingProxyType(dict(terms)) for sp, terms in table.items()})
+
+
+# icf: Table 7.3, transcribed verbatim (plummer2023icf p.333).
+ICF_TABLE_7_3 = {
     "silicon":    {"D0": (560.0, 4.76)},
     "boron":      {"D0": (0.05, 3.5),  "Dp": (0.95, 3.5)},
     "indium":     {"D0": (0.6, 3.5),   "Dp": (0.6, 3.5)},
@@ -67,12 +93,51 @@ TABLE_7_3 = {
                    "Dmm": (44.2, 4.37)},
 }
 
+# fair1981: B Table 7.2, As Table 7.3 (fair1981_ch7); P and Sb carry the same terms as icf (Vol I ch03
+# tab:imp:dsets). Three-term P, B D+ 0.76 (C-05); As 0.066 / 12.0 (C-27).
+FAIR1981_TERMS = {
+    "boron":      {"D0": (0.037, 3.46), "Dp": (0.76, 3.46)},
+    "arsenic":    {"D0": (0.066, 3.44), "Dm": (12.0, 4.05)},
+    "antimony":   {"D0": (0.214, 3.65), "Dm": (15.0, 4.08)},
+    "phosphorus": {"D0": (3.85, 3.66), "Dm": (4.44, 4.0),
+                   "Dmm": (44.2, 4.37)},
+}
+
+# fahey1989_suprem: Table IV (fahey1989). P D0 3.84 (D-2, C-45), other P terms and Sb as Fair.
+FAHEY1989_SUPREM_TERMS = {
+    "boron":      {"D0": (0.278, 3.40), "Dp": (0.23, 3.40)},
+    "arsenic":    {"D0": (8.0, 4.05),   "Dm": (12.8, 4.05)},
+    "antimony":   {"D0": (0.214, 3.65), "Dm": (15.0, 4.08)},
+    "phosphorus": {"D0": (3.84, 3.66), "Dm": (4.44, 4.0),
+                   "Dmm": (44.2, 4.37)},
+}
+
+# haddara2000: boron eq 4 only, intrinsic, 850-1000 C (D-7, D-13); the P low-T fit is not exposed.
+HADDARA2000_TERMS = {"boron": {"Dint": (7.87, 3.75)}}
+HADDARA2000_BORON_RANGE_C = (850.0, 1000.0)
+
+DIFFUSIVITY_SETS = MappingProxyType({
+    "icf": DiffusivitySet("icf", "plummer2023icf Table 7.3 p.333", _freeze(ICF_TABLE_7_3),
+                          MappingProxyType({})),
+    "fair1981": DiffusivitySet("fair1981", "fair1981_ch7 Tables 7.2 and 7.3", _freeze(FAIR1981_TERMS),
+                               MappingProxyType({})),
+    "fahey1989_suprem": DiffusivitySet("fahey1989_suprem", "fahey1989 Table IV",
+                                       _freeze(FAHEY1989_SUPREM_TERMS), MappingProxyType({})),
+    "haddara2000": DiffusivitySet("haddara2000", "haddara2000 eq 4 p.1978", _freeze(HADDARA2000_TERMS),
+                                  MappingProxyType({"boron": HADDARA2000_BORON_RANGE_C}),
+                                  intrinsic_only=True),
+})
+DEFAULT_DIFFUSIVITY_SET = "icf"
+
+# The icf table under its legacy name, still imported by extrinsic.py and predep.py.
+TABLE_7_3 = DIFFUSIVITY_SETS["icf"].components
+
 DOPANT_TYPE = {"boron": "p", "indium": "p",
                "arsenic": "n", "antimony": "n", "phosphorus": "n"}
 
 # Table 7.2, the single-Arrhenius fits to intrinsic diffusivity. Kept
 # for cross-checks against the component sums, mirroring the sanity
-# check the book runs in its own example.
+# check the book runs in its own example. Not a diffusivity set.
 TABLE_7_2 = {
     "silicon": (560.0, 4.76),
     "boron": (1.0, 3.5),
@@ -82,30 +147,61 @@ TABLE_7_2 = {
     "phosphorus": (4.70, 3.68),
 }
 
+
+def get_set(name=DEFAULT_DIFFUSIVITY_SET):
+    """The registered set of that name. Only one name per call: sets are never combined."""
+    if not isinstance(name, str):
+        raise TypeError(f"a diffusivity set is named by one string ({', '.join(DIFFUSIVITY_SETS)}); "
+                        f"got {type(name).__name__}: terms from two sets are never combined")
+    if name not in DIFFUSIVITY_SETS:
+        raise DiffusivitySetError(f"unknown diffusivity set {name!r}; accepted: {', '.join(DIFFUSIVITY_SETS)}")
+    return DIFFUSIVITY_SETS[name]
+
+
+def set_banner(name=DEFAULT_DIFFUSIVITY_SET):
+    """One line naming the diffusivity set and its source, printed with every run's output."""
+    s = get_set(name)
+    return f"diffusivity set: {s.name} ({s.source})"
+
+
+def _terms(species, temp_c, set):
+    """The species' terms in one set, after the set's refusals (species absent, temperature range)."""
+    s = get_set(set)
+    sp = species.lower()
+    if sp not in s.components:
+        raise DiffusivitySetError(f"{sp} is not in diffusivity set {s.name!r} ({s.source})")
+    if sp in s.temp_range_c:
+        low, high = s.temp_range_c[sp]
+        if not low <= float(temp_c) <= high:
+            raise DiffusivitySetError(f"set {s.name!r} covers {sp} from {low:g} to {high:g} C only; "
+                                      f"{float(temp_c):g} C is refused (no extrapolation)")
+    return s.components[sp]
+
+
 def arrhenius(d0_cm2s, ea_ev, temp_c):
     """Eq 7.46: D = D(0) exp(-D(E)/kT); kT from the active constants mode (adapters.kt_ev)."""
     return d0_cm2s * math.exp(-ea_ev / kt_ev(temp_c))
 
-def _component(species, key, temp_c):
-    """One Table 7.3 component at temperature, or 0 if not printed."""
-    pair = TABLE_7_3[species.lower()].get(key)
+def _component(species, key, temp_c, set=DEFAULT_DIFFUSIVITY_SET):
+    """One component of the named set at temperature, or 0 if the source prints none."""
+    pair = _terms(species, temp_c, set).get(key)
     return arrhenius(*pair, temp_c) if pair else 0.0
 
-def intrinsic_diffusivity(species, temp_c):
+def intrinsic_diffusivity(species, temp_c, set=DEFAULT_DIFFUSIVITY_SET):
     """
     Eq 7.45, the intrinsic limit. With p = n = ni every carrier ratio
-    is 1, so the Table 7.3 components just add.
+    is 1, so the components of the named set just add.
     """
-    return sum(_component(species, k, temp_c)
-               for k in ("D0", "Dp", "Dm", "Dmm"))
+    return sum(arrhenius(*pair, temp_c) for pair in _terms(species, temp_c, set).values())
 
 def lumped_intrinsic(species, temp_c):
     """Table 7.2 single-Arrhenius intrinsic fit, for cross-checks."""
     return arrhenius(*TABLE_7_2[species.lower()], temp_c)
 
-def effective_diffusivity(species, temp_c, carrier_ratio):
+def effective_diffusivity(species, temp_c, carrier_ratio, set=DEFAULT_DIFFUSIVITY_SET):
     """
-    Concentration-dependent diffusivity, eqs 7.43 and 7.44.
+    Concentration-dependent diffusivity, eqs 7.43 and 7.44, with the
+    terms of one named set (default icf).
 
     carrier_ratio is n/ni for n-type dopants (As, Sb, P) and p/ni for
     p-type (B, In). Caller supplies it. Two rules are available:
@@ -115,16 +211,22 @@ def effective_diffusivity(species, temp_c, carrier_ratio):
         n-type (eq 7.43): D = D0 + Dm * r + Dmm * r^2
         p-type (eq 7.44): D = D0 + Dp * r
 
-    At carrier_ratio = 1 both reduce to the intrinsic sum, eq 7.45.
+    At carrier_ratio = 1 both reduce to the intrinsic sum, eq 7.45. An
+    intrinsic-only set (haddara2000) refuses any other ratio (D-13).
     """
     r = float(carrier_ratio)
     sp = species.lower()
-    d = _component(sp, "D0", temp_c)
+    if get_set(set).intrinsic_only:
+        if r != 1.0:
+            raise DiffusivitySetError(f"set {set!r} is an intrinsic measurement with no charge-state terms; "
+                                      f"carrier ratio {r:g} is refused (only 1)")
+        return intrinsic_diffusivity(sp, temp_c, set)
+    d = _component(sp, "D0", temp_c, set)
     if DOPANT_TYPE[sp] == "n":
-        d += _component(sp, "Dm", temp_c) * r
-        d += _component(sp, "Dmm", temp_c) * r * r
+        d += _component(sp, "Dm", temp_c, set) * r
+        d += _component(sp, "Dmm", temp_c, set) * r * r
     else:
-        d += _component(sp, "Dp", temp_c) * r
+        d += _component(sp, "Dp", temp_c, set) * r
     return d
 
 def example_carrier_ratio(doping_cm3, ni_cm3):
@@ -204,6 +306,7 @@ def carrier_ratio(net_doping_cm3, ni_cm3):
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    print(set_banner())  # I3: and its diffusivity set
     tc = 1000.0
 
     check("1")

@@ -260,6 +260,8 @@ def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
 def _selftest(check=lambda label: None):
     """Legacy numbered self-test; check(label) is called as each numbered check starts."""
     print(constants.banner())  # I2: every run names its constants mode
+    from .diffusivity import set_banner
+    print(set_banner())  # I3: and its diffusivity set
     import numpy as np
 
     from .range_tables import build_implant_profile, range_statistics
