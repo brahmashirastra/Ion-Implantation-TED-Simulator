@@ -83,7 +83,7 @@ Notes
 | I2 | `I2_constants_modes.md` | implemented | 0 (resolved 2026-12-02) |
 | I3 | `I3_diffusivity_sets.md` | implemented | 1 (T-I3-3: Haddara P fit off, D-7/D-13) |
 | I4 | `I4_pearson.md` | implemented | 0 (resolved 2026-12-02; proposed register item in D-16) |
-| I5 | `I5_lateral.md` | accepted | 0 (resolved 2026-12-02) |
+| I5 | `I5_lateral.md` | implemented | 0 (T-I5-2 kept as a cross-check, not asserted; C-41) |
 | I6 | `I6_fvm_solver.md` | accepted | 0 (resolved 2026-12-02) |
 | I7 | `I7_ted.md` | accepted | 0 (resolved 2026-12-02) |
 | I8 | `I8_mobility.md` | accepted | 0 (resolved 2026-12-02) |

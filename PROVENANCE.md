@@ -365,6 +365,24 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Dose reaching the silicon through a screen oxide | Eq 8.19 evaluated with the oxide's own moments | At zero thickness it returns 99.87 percent rather than 100, and that shortfall is exactly the Gaussian tail above the surface, checked against the closed form in test 8. It is the dose-normalization convention above, surfacing where it should |
 | Refusing to screen through a masking thickness | Construction | An oxide past the ion's range would put the shifted peak above the surface; the screen path raises and points at the masking equations instead (test 9) |
 
+### lateral.py (milestone I5)
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| Edge and opening factors, eqs 1-2 of specs/I5_lateral.md | 0.5 erfc(-x / (sqrt 2 sigma_x)); 0.5 [erfc((x - a)/(sqrt 2 sigma_x)) - erfc((x + a)/(sqrt 2 sigma_x))] | furukawa1972 eq 8 (Vol I ch03 eq:imp:edge, eq:imp:opening; ICF eqs 8.20-8.21 same structure), standard normalised erfc | second-hand (equations via Vol I ch03; pages not opened in this task) |
+| sigma_x = dR_perp / sqrt 2 | exact | furukawa1972 p.142; D-5 | second-hand (via Vol I ch03 and registry notes) |
+| Furukawa <dX>, P 40, 60, 100 keV; As 100; B 100 | 175, 249, 393; 146; 1267 Angstrom | furukawa1972 Table I(a), JJAP 11 p.138; registry imp.furukawa.dX.* (VERIFIED VR#27) | verified in print (registry verified-image) |
+| Furukawa interpolation, P 50 keV | 21.2 nm; x sqrt 2 = 29.98 nm (30.0) | linear between table energies (spec Acceptance T-I5-1); own calc tcad-plan `figures/src/lateral_spread.py` prints 21.2 and 30.0; `test_furukawa_interp_p50keV_21p2nm` (T2) | own calculation |
+| Gibbons lateral standard deviation (radial dR_perp), B, P, As, Sb at 20, 50, 100, 150 keV | 16 values in `GIBBONS_DRPERP_UM` | gibbons1975 LSS sheets (gibbons1975_si_sheets p6 B, p24 P, p4 As); registry imp.gibbons.<ion>.<E>keV.dRperp (VERIFIED VP1201c) | verified in print (registry verified-image) |
+| Gibbons interpolation | log-log inside 20-150 keV, refused outside; P 40 keV 0.02513 um and 60 keV 0.03570 um against the sheet's 0.0250 and 0.0356 (D-5) | D-19 | design choice |
+| Default lateral source | gibbons1975 (dR_perp), sigma_x = column / sqrt 2 | D-5 (C-13, C-41 settled) | design choice (maintainer delegation, spec Acceptance) |
+| Hobler Tables 1, 2, 5 coefficients (B, P, As, Sb), 10-300 keV validity | as in `HOBLER_RP`, `HOBLER_SIGMA_Z`, `HOBLER_SIGMA_X` | hobler1987 eqs 9a-9b, 10a-10b, p.448, p.451-452, as transcribed in tcad-plan refs/sources_C_process.md 4c (one reader) | second-hand |
+| Hobler cross-check at z' = 1 (not asserted, T-I5-2) | B 100 keV 90.4 nm, P 50 keV 23.5 nm, P 100 keV 40.1 nm, As 100 keV 17.5 nm; Rp(100 keV) B 0.313, P 0.129, As 0.0676 um | own calc with `hobler_sigma_x_um`, `hobler_rp_um` on the second-hand coefficients; agrees with appB tab:b-ted | own calculation (second-hand inputs) |
+| Hobler B 100 keV, z' = 2 | -13.3 nm, refused | hobler1987 fit outside validity (Vol I ch03 open item); `test_hobler_negative_sigma_refused` | own calculation |
+| Lateral decades, 31 nm placeholder sigma | 0.1, 0.01, 0.001 at 39.73, 72.12, 95.80 nm under the mask (benchmark 39.7, 72.1, 95.8, T2); linear in sigma | own calc tcad-plan `figures/src/F9_masked_implant.py` (Vol I ch03 Fig F9 caption); `test_lateral_decades_scale_linearly_with_dRperp` | own calculation |
+| 31 nm | placeholder input of the F9 figure only (Gibbons' radial 30.4 nm), never a Cartesian default | spec Acceptance; D-5 | placeholder |
+| Half peak at the edge; opening integral 2a | 0.5 to 1e-12; 2a to half a grid cell | Vol I ch03 acceptance tests 1, 2; `test_mask_edge_is_half_peak`, `test_opening_dose_conserved` | design choice (tolerances stated in Vol I) |
+
 ### figures.py
 
 Every curve is computed by the modules above. No figure traces,
@@ -655,7 +673,7 @@ unblock it.
 | Regrowth depth for an amorphizing implant | Eq 8.34 now says when an implant amorphizes, and tau_enhanced_s accepts a depth override, but no source here prints the depth to pass it. The note under eq 8.47 asks for the solid phase epitaxy depth without giving one | A source printing amorphous layer thickness against dose and energy. Figure 8.27 shows the layer forming with increasing dose but is a set of micrographs, not a table |
 | Nuclear energy loss against energy, all species | Only three values are transcribed, arsenic and phosphorus at 100 keV plus the figure 8.19 reading | Column 9 of each Gibbons data sheet carries the full curve. Transcription rather than new physics, and it would give amorphization dose against energy for every species |
 | Pearson types II and V have no density function here | Closed in milestone I4: both are built from Ashworth eqs 13 and 16 (read on ashworth1990 PDF p.4) and round-trip their moments; see the profiles.py ledger | Nothing open |
-| Lateral straggle, needed for two-dimensional masking | Not carried | Now unblocked: column 6 of every Gibbons data sheet gives lateral standard deviation, by the Furukawa and Matsumura procedure |
+| Lateral straggle, needed for two-dimensional masking | Closed in milestone I5: `lateral.py` carries the Gibbons lateral column as the radial dR_perp (default source, D-5), Furukawa Table I(a) as sigma_x, Hobler as a second-hand cross-check; see the lateral.py ledger. Only the 16 registry Gibbons rows are transcribed | Nothing open for I5; more Gibbons energies would be transcription |
 | Nuclear stopping fraction for Kinchin-Pease | damage.py takes E_n from the caller, and the worked example assumes the full ion energy goes to nuclear collisions | Now unblocked: columns 9 and 10 of every Gibbons data sheet give specific energy loss to nuclear and electronic stopping in keV per micron |
 | Ion masses for eq 8.33 | Closed. Chapters 7 and 8 print none, so `ION_MASS_AMU` in damage.py takes them from the Gibbons data sheet headers, which state ion and substrate mass per species; the SRIM defaults agree. Eq 8.33 is now implemented and holds its printed exponent across every implant carried (damage.py test 10) |
 | Third moment in silicon dioxide | `GIBBONS_SIO2` carries range and straggle for all four species from the data sheets, which is what a screen-oxide calculation needs. The sheets print a third moment too, but not legibly enough at the resolution available to take three decimals | A cleaner scan of the four oxide sheets. Nothing depends on it: `sio2_range_statistics` is two-moment by design, and section 4.4 rules out deriving the oxide tables from the silicon ones, since the density scaling holds only between substrates of equal average atomic number |
