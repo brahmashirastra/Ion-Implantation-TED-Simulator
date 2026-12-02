@@ -21,7 +21,7 @@ and Griffin, *Integrated Circuit Fabrication: Science and Technology*
 | --- | --- |
 | Constants modes (I2, `constants.py`): default `exact`, k_B = 8.617333262e-5 eV/K and kelvin = Celsius + 273.15; `book_examples`, k_B = 8.617e-5 eV/K and Celsius + 273, used only by checks that reproduce a printed example (D-4, D-12) | `exact`: CODATA 2022 (codata2022 p1). `book_examples`: the book's own arithmetic, the Table 7.3 example writes k(1000 + 273); book-mode values land about one percent under printed examples and those checks allow 2.5 percent (Vol I ch05 I2). Every self-test prints its mode. See the constants.py ledger |
 | Depth in um on grids; factor 1e-4 converts to cm at integrals and diffusion | Checked by dose round trips in every module that integrates. |
-| numpy 2.x required | The code uses np.trapezoid. scipy appears only in the extrinsic.py self-test, as the reference erfc for eq 7.26. |
+| numpy 2.x required; scipy for the I6 solver | The code uses np.trapezoid. scipy appears in the extrinsic.py self-test, as the reference erfc for eq 7.26, and since I6 in `solvers/fvm.py` (`scipy.linalg.solve_banded`, one tridiagonal solve per step, D-20). Tests use scipy as an independent reference. |
 | Interpolation is log-log inside tabulated ranges; extrapolation refused | Keeps every returned value between printed table entries. |
 | Dose normalization differs by builder | gaussian_profile keeps the analytic eq 8.9 peak Q / (sqrt(2 pi) dRp), so a shallow profile's on-grid dose falls short of Q by whatever the surface truncates (about 3 percent for boron at 10 keV, where Rp is 1.9 straggles deep). Pearson and joined half-Gaussian builders normalize on the supplied grid instead. The eq 8.16 masking arithmetic requires the analytic peak, so the split stands rather than being unified. |
 
@@ -382,6 +382,27 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Lateral decades, 31 nm placeholder sigma | 0.1, 0.01, 0.001 at 39.73, 72.12, 95.80 nm under the mask (benchmark 39.7, 72.1, 95.8, T2); linear in sigma | own calc tcad-plan `figures/src/F9_masked_implant.py` (Vol I ch03 Fig F9 caption); `test_lateral_decades_scale_linearly_with_dRperp` | own calculation |
 | 31 nm | placeholder input of the F9 figure only (Gibbons' radial 30.4 nm), never a Cartesian default | spec Acceptance; D-5 | placeholder |
 | Half peak at the edge; opening integral 2a | 0.5 to 1e-12; 2a to half a grid cell | Vol I ch03 acceptance tests 1, 2; `test_mask_edge_is_half_peak`, `test_opening_dose_conserved` | design choice (tolerances stated in Vol I) |
+
+### solvers/ (milestone I6)
+
+| Item | Value | Source | Status |
+| --- | --- | --- | --- |
+| Explicit scheme kept as reference, `solvers.diffuse_legacy` = `solver.diffuse` | eq 7.37, limit r = D dt/dx^2 <= 0.5 (eq 7.38) | plummer2023icf eqs 7.37-7.38; see the solver.py ledger | second-hand (spec) |
+| FVM flux, face spacing, harmonic-mean face D, zero-flux conservation | eq 2 of specs/I6_fvm_solver.md | own derivation, Vol I ch03 "New solver" | own calculation |
+| Crank-Nicolson | (I - dt/2 L) C^{n+1} = (I + dt/2 L) C^n | Vol I ch03 | second-hand (spec) |
+| BE half-steps at start, default | 4, replacing the first two CN steps | giles2006 (C-32 settled) | second-hand |
+| BE half-steps, option | 2, replacing the first CN step | rannacher1984 | second-hand |
+| Picard tolerance; cap | 1e-8 relative (max norm); 20 iterations | spec Parameters (Vol I ch03) | design choice |
+| Picard form, boundary data, segregation Robin flux g_b (C_0 - m C_ox), g_b = a (h/m)/(a + h/m), a = 2 D_0/h_0 | | D-20; eq 7.49 flux form from the segregation.py ledger | design choice |
+| F8 prototype problem | D 1 (1e-8 cm^2/s = 1 um^2/s), -0.5..0.5, box C0 = 1 for abs(x) < 0.02 (20 cells), 78 cells, h_min 0.002, growth 1.12, T 0.001 | Vol I ch03 Fig F8 caption; tcad-plan `figures/src/F8_rannacher.py`; rebuilt in `tests/fvm_reference.py` | own calculation |
+| min C after n = 4: plain CN; four half-steps; two half-steps | -0.03493 (benchmark about -0.035, T2 +/- 0.0005); +1.2e-11; +6.4e-12 (floor -1e-12) | own calc `F8_rannacher.py` (prototype -0.0349, 0.0000, 0.0000); engine identical; `test_plain_cn_goes_negative_guard`, `test_box_profile_min_c_nonnegative_with_four_half_steps` | own calculation |
+| Observed order, four half-steps, n = 8 -> 1024 | 2.00 at every refinement (floor 1.8, T7) | `F8_rannacher.py` (prototype 2.0 from n = 8 -> 16); `test_rannacher_error_order_two_on_graded_grid` | own calculation |
+| Four- vs two-half-step error ratio, n = 512 and 1024 | 3.827 (benchmark about 3.8, T2 +/- 0.05) | `F8_rannacher.py`; `test_four_vs_two_half_step_error_ratio_fine_dt` | own calculation |
+| Max-norm error n = 1024: CN / +2 / +4 | 4.19e-8 / 1.73e-8 / 6.60e-8 (engine; not asserted) | Vol I ch03 tab:imp:rannacher 4.2e-8 / 1.7e-8 / 6.6e-8; spec Acceptance: prototype only; `test_error_table_n1024_matches_prototype` skipped (T-I6-1) | own calculation |
+| FVM vs explicit, boron 1000 C (icf, exact; D 1.397e-14 cm^2/s), 600 s, dx 1e-4 um | max difference 6.7e-7 of peak (tolerance 1e-6 of peak) | Vol I ch03 "Boundaries and coupling"; `test_fvm_matches_explicit_constant_D` | own calculation |
+| Constant surface, Cs 1e20, D 2.5e-13, 900 s, 0-2 um, 4000 cells, 2000 steps | worst 2.2e-5 relative above 1e-3 Cs; dose 1.6926e15 cm^-2, 7.2e-7 from eq 7.27 (tolerance 1e-4 each) | plummer2023icf eqs 7.26-7.27; inputs from extrinsic.py test 3; `test_fvm_constant_surface_erfc_and_dose` | own calculation |
+| Gaussian spreading, solver.py test 1 inputs, 1600 cells, 200 steps | dRp 64.626 nm against sqrt(dRp^2 + 2Dt) 64.626 nm, 1.7e-9 relative (tolerance 1e-4) | eq 8.9 spreading law; `test_fvm_gaussian_spreading` | own calculation |
+| Dose conservation on the F8 grid, constant, cell-array and D(C) | relative <= 1e-12 for every start-up | spec benchmark; `test_fvm_dose_conserved` | own calculation |
 
 ### figures.py
 

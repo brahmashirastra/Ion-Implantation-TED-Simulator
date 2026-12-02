@@ -4,9 +4,9 @@ Registry: the locked constants module `constants.py` (I2) for k_B and the kelvin
 the module-level UPPER_CASE constants and tables of each physics module, each ledgered in PROVENANCE.md.
 A parameter literal is a float literal with three or more significant digits (e.g. 273.0, 8.617e-5);
 one- and two-digit literals are unit factors, grid settings and equation coefficients. The test walks
-function and class bodies of src/implant_diffusion (not the `_selftest` blocks, which hold test data, and
-not figures.py, a plot script whose conditions PROVENANCE ledgers under "figures.py") and module-level code
-outside UPPER_CASE assignments. Design choice (D-11).
+function and class bodies of src/implant_diffusion and, since I6, its subpackages (not the `_selftest`
+blocks, which hold test data, and not figures.py, a plot script whose conditions PROVENANCE ledgers under
+"figures.py") and module-level code outside UPPER_CASE assignments. Design choice (D-11, D-20).
 
 Since I2 (D-12) a second test scans every statement of every module, UPPER_CASE assignments and
 self-tests included: the k_B and T0 values of any constants mode may be written only in constants.py, and
@@ -46,7 +46,7 @@ def _is_registry_assignment(stmt):
 
 def test_no_parameter_literals_outside_registry():
     found = []
-    for path in sorted(PKG.glob("*.py")):
+    for path in sorted(PKG.rglob("*.py")):
         if path.name in ("figures.py", "__init__.py"):
             continue
         source = path.read_text()
@@ -78,7 +78,7 @@ def _mode_constant_values():
 def test_kb_and_kelvin_offset_only_in_constants_module():
     values = _mode_constant_values()
     found = []
-    for path in sorted(PKG.glob("*.py")):
+    for path in sorted(PKG.rglob("*.py")):
         source = path.read_text()
         tree = ast.parse(source)
         for n in ast.walk(tree):
