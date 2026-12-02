@@ -82,10 +82,15 @@ def test_second_hand_source_is_flagged():
     assert any("C-41" in n for n in fig.notes)
 
 
-def test_style_matches_make_figures():
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import make_figures
-    assert ix.STYLE == make_figures.STYLE and ix.PALETTE == make_figures.PALETTE
+def test_style_is_paperstyle_without_latex():
+    # D-30: the notebook figures use paperstyle.py, as scripts/make_figures.py does, but never LaTeX.
+    import matplotlib
+
+    from implant_diffusion import paperstyle
+    ix.implant_profile()
+    assert ix.PALETTE == paperstyle.PALETTE
+    assert matplotlib.rcParams["mathtext.fontset"] == "cm" and not matplotlib.rcParams["text.usetex"]
+    assert matplotlib.rcParams["xtick.direction"] == "in" and not matplotlib.rcParams["axes.grid"]
 
 
 def test_import_does_not_load_matplotlib():
@@ -94,12 +99,12 @@ def test_import_does_not_load_matplotlib():
     assert out.stdout.strip() == "False"
 
 
-def test_only_interactive_imports_matplotlib_and_only_inside_functions():
+def test_only_interactive_and_paperstyle_import_matplotlib_and_only_inside_functions():
     pkg = ROOT / "src" / "implant_diffusion"
     for path in sorted(pkg.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         top = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
         names = [a.name for n in top for a in n.names] + [n.module or "" for n in top if isinstance(n, ast.ImportFrom)]
         assert not any(m.startswith("matplotlib") for m in names), f"{path.name} imports matplotlib at module level"
-        if path.name != "interactive.py":
+        if path.name not in ("interactive.py", "paperstyle.py"):
             assert "matplotlib" not in path.read_text(encoding="utf-8"), path.name

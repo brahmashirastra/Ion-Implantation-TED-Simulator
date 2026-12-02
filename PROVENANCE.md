@@ -475,7 +475,7 @@ the plot. Its own numbers are slider defaults and one demonstration problem:
 | Defaults of `electrical_readout` | Cs 4e17 cm-3, Dt 3.7e-9 cm2, background 1e15 cm-3; 867 ohm/sq | the well-design example (predep.py, electrical.py ledgers); `tests/test_interactive.py` | regression |
 | Defaults of `implant_profile`, `masked_implant`, `pearson_shape` | B 40 keV; P 50 keV 1e15 cm-2 gibbons1975; gamma 0.5, beta 3.5, Rp 100 nm, dRp 40 nm | design choice (slider starting points inside every table) | design choice |
 | `solver_startup` problem | unit box 0.2 um wide, 200 uniform cells over 1 um, D 1 um2/s, t 1 ms; reference = default start-up with 4096 steps | own construction, not the Vol I F8 grid (that one lives in `tests/fvm_reference.py`) | design choice |
-| Style | STYLE and PALETTE equal to `scripts/make_figures.py` | `tests/test_interactive.py::test_style_matches_make_figures` | design choice (D-28) |
+| Style | `paperstyle.apply(usetex=False)`, the palette and sizes of `paperstyle.py` shared with `scripts/make_figures.py` | `tests/test_interactive.py::test_style_is_paperstyle_without_latex` | design choice (D-30) |
 
 `examples.py` returns paths of the example recipes packaged under `implant_diffusion/data/examples/`, byte-identical
 copies of `examples/` (`tests/test_examples_packaged.py`); it reads nothing and adds no loader (D-22).
@@ -485,13 +485,16 @@ copies of `examples/` (`tests/test_examples_packaged.py`); it reads nothing and 
 The figure script is `scripts/make_figures.py` and writes to `docs/figures/`
 (D-27); from I9 to D-27 it was `figures/make_figures.py` (Vol I ch03 docs
 item 8), before I9 `src/implant_diffusion/figures.py` with a root wrapper.
-Since D-28 every figure uses the style shared with the oxidation repo
-(matplotlib defaults, DejaVu Sans, one palette, one data marker), a
-sentence-case title and a grey footnote naming the source, the parameter
-sets and the computing module; `tests/test_figures.py` checks title and
-footnote. The script writes a text report of what each figure plots, at
-6 significant digits; CI diffs it against
-`tests/data/figures_report_expected.txt` (gate V5, D-26, D-28).
+Since D-30 every figure uses the journal style of `paperstyle.py`, shared
+with the oxidation repo (Computer Modern through LaTeX when it is
+installed, matplotlib's Computer Modern otherwise; one palette, one data
+marker; no title or footnote inside the figure), and is written as a PDF
+and a PNG. The README caption names the source, the parameter sets and the
+computing module; the report keeps them as caption and source lines, and
+`tests/test_figures.py` checks that each source line names a module. The
+script writes a text report of what each figure plots, at 6 significant
+digits, the same with and without LaTeX; CI diffs it against
+`tests/data/figures_report_expected.txt` (gate V5, D-26, D-28, D-30).
 
 Every curve is computed by the package. The only plotted numbers not
 computed by the package are Stolk's printed supersaturations in fig13,
