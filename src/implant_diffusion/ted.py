@@ -53,6 +53,18 @@ Two limitations, both stated in the source.
   The framework still holds, but boron durations from eq 8.47 should
   be read as a lower bound.
 
+Named TED sets (milestone I7, specs/I7_ted.md; C-29). `icf` is the
+default and the only set that can be evaluated: eq 8.43 with the section
+8.9 constants, S = 1.22e-2 exp(+1.19 eV / kT), and eq 8.47 with
+E_b + E_m = 3.57 eV. `stolk1997_E311` is the sensitivity set: Stolk et al.
+eq 16 has the same form with E_311 = E_f - E_b = 3.18 - 1.8 = 1.38 eV and
+the same E_evap = E_b + E_m = 3.57 eV (stolk1997 p.6047), but its
+prefactor 1/(4 pi alpha Gamma) needs Gamma = exp(S_f / k), which no
+source held here prints, so evaluating it is refused rather than
+borrowing the ICF prefactor. Stolk's 3.8 +/- 0.2 eV is the measured
+activation of the {311} dissolution time, a different quantity; no set
+may pair it with an S energy. Sets are selected by registered name only.
+
 Units: Celsius for temperature, cm for length at this interface (R_p
 arrives from range_tables in um, converted by the caller or the helper
 below), dose cm^-2, D in cm^2/s, times in seconds.
@@ -61,6 +73,8 @@ below), dose cm^-2, D in cm^2/s, times in seconds.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
+from types import MappingProxyType
 
 from . import constants
 from .adapters import kt_ev
@@ -149,6 +163,76 @@ def retardation_window(species):
     return ((1.0 - root) / (2.0 * f_i), (1.0 + root) / (2.0 * f_i))
 C_SI_CM3 = 5.0e22        # Silicon atom density
 
+# Printed results of the section 8.9 example (registry ted.icf.S_pre, ted.icf.S_Ea, ted.icf.tau_pre,
+# ted.icf.tau_Ea; plummer2023icf p.406 and p.408). Carried for comparison; the code evaluates eqs 8.43
+# and 8.47 from the constants above, exactly as before I7.
+S_PREFACTOR_PRINTED = 1.22e-2
+S_ENERGY_PRINTED_EV = 1.19
+TAU_PREFACTOR_PRINTED_S = 3.08e-15     # 100 keV phosphorus, Q = 5e13 cm^-2 (figure 8.40)
+TAU_ENERGY_PRINTED_EV = 3.57
+
+# Stolk et al. 1997 (J. Appl. Phys. 81, 6031). E_311 = E_f - E_b = 3.18 - 1.8 eV and
+# E_evap = E_b + E_m = 3.57 eV, journal p.6047 (eq 16 and Fig. 29). The 3.8 eV is the measured activation
+# of the {311} dissolution time (registry ted.stolk1997.dissolution), a different quantity (C-29).
+STOLK1997_E311_EV = 1.38
+STOLK1997_E_EVAP_EV = 3.57
+STOLK1997_DISSOLUTION_EV = 3.8
+
+
+class TedSetError(ValueError):
+    """Unknown TED set, a set that cannot be evaluated, or a set that mixes quantities (C-29)."""
+
+
+@dataclass(frozen=True)
+class TedSet:
+    """
+    One named TED parameter set from one source: S = s_prefactor exp(+s_energy_ev / kT) (eq 8.43 form) and
+    the duration energy tau_energy_ev = E_b + E_m (eq 8.47 form). s_prefactor None means the source does not
+    supply it here and the set cannot be evaluated.
+    """
+    name: str
+    source: str
+    s_prefactor: float | None
+    s_energy_ev: float
+    tau_energy_ev: float
+    s_prefactor_printed: float | None = None
+    s_energy_printed_ev: float | None = None
+    tau_prefactor_printed_s: float | None = None
+    tau_energy_printed_ev: float | None = None
+    note: str = ""
+
+    def __post_init__(self):
+        if self.tau_energy_ev == STOLK1997_DISSOLUTION_EV:
+            raise TedSetError(
+                f"TED set {self.name!r}: 3.8 eV is Stolk's measured activation of the {{311}} dissolution time, "
+                f"a different quantity from the duration energy E_b + E_m; it is never combined with an S "
+                f"energy (1.19 or 1.38 eV), C-29")
+
+
+TED_SETS = MappingProxyType({
+    "icf": TedSet(
+        name="icf", source="plummer2023icf eqs 8.43, 8.47, section 8.9 example (p.406, p.408)",
+        s_prefactor=1.0 / (4.0 * math.pi * A_CM ** 3 * C_I0_CM3), s_energy_ev=E_F_EV - E_B_EV,
+        tau_energy_ev=E_B_EV + E_M_EV, s_prefactor_printed=S_PREFACTOR_PRINTED,
+        s_energy_printed_ev=S_ENERGY_PRINTED_EV, tau_prefactor_printed_s=TAU_PREFACTOR_PRINTED_S,
+        tau_energy_printed_ev=TAU_ENERGY_PRINTED_EV, note="default (C-29)"),
+    "stolk1997_E311": TedSet(
+        name="stolk1997_E311", source="stolk1997 eq 16, p.6047 (E_311 = 3.18 - 1.8 eV)",
+        s_prefactor=None, s_energy_ev=STOLK1997_E311_EV, tau_energy_ev=STOLK1997_E_EVAP_EV,
+        note="sensitivity set only (C-29); prefactor 1/(4 pi alpha Gamma) needs Gamma = exp(S_f/k), not held"),
+})
+DEFAULT_TED_SET = "icf"
+
+
+def ted_set(name):
+    """The registered TED set of that name. Only a name string selects a set (D-21)."""
+    if not isinstance(name, str):
+        raise TypeError(f"a TED set is selected by its registered name ({', '.join(TED_SETS)}), "
+                        f"not by {type(name).__name__}; sets are never combined")
+    if name not in TED_SETS:
+        raise TedSetError(f"unknown TED set {name!r}; accepted: {', '.join(TED_SETS)}")
+    return TED_SETS[name]
+
 
 def _kT(temp_c):
     """kT in eV with the active constants mode (adapters.kt_ev; I2)."""
@@ -162,10 +246,12 @@ def equilibrium_interstitials(temp_c):
     """C_star = 33e22 exp(-2.96/kT) cm^-3, eq 8.44 with example values."""
     return arrhenius(C_I0_CM3, E_F_EV, temp_c)
 
-def supersaturation(temp_c):
+def supersaturation(temp_c, set=DEFAULT_TED_SET):  # noqa: A002 (spec name, as diffusivity's set=)
     """
     Steady-state interstitial supersaturation, C_max over C_star.
-    Eq 8.43 with the example constants:
+
+    set: a registered TED set name (`icf`, default; `stolk1997_E311` is refused until its prefactor has a
+    source, C-29). Eq 8.43 with the example constants:
 
         S = [1 / (4 pi a^3 C_I0)] exp(-(E_b - E_F) / kT)
 
@@ -174,6 +260,12 @@ def supersaturation(temp_c):
     figure 8.38. The text quotes up to 10,000 at 750 C falling to order
     800 at 1000 C.
     """
+    chosen = ted_set(set)
+    if chosen.s_prefactor is None:
+        raise TedSetError(
+            f"TED set {chosen.name!r} ({chosen.source}) cannot be evaluated: its prefactor 1/(4 pi alpha Gamma) "
+            f"needs Gamma = exp(S_f/k), which neither the spec nor the registry gives; the ICF prefactor is not "
+            f"borrowed (sources never mixed). Open item C-29 / C-12")
     prefactor = 1.0 / (4.0 * math.pi * A_CM ** 3 * C_I0_CM3)
     return prefactor * math.exp(-(E_B_EV - E_F_EV) / _kT(temp_c))
 

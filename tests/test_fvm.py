@@ -149,3 +149,57 @@ def test_legacy_entry_point_is_solver_diffuse():
     a, ia = diffuse_legacy(x, c0, d, 60.0)
     b, ib = solver.diffuse(x, c0, d, 60.0)
     assert np.array_equal(a, b) and ia == ib
+
+
+# ---- Milestone I7: TED/OED enter diffuse_fvm as a time-dependent D multiplier (I6 spec Interface; D-21) ----
+
+def test_fvm_time_multiplier_identities():
+    """T6: a constant multiplier k gives the same result as D k (1e-12 of peak); a multiplier that is 1 is
+    bit-identical to none; a time-dependent multiplier conserves dose to 1e-12. Shape and sign are refused."""
+    grid = Grid.from_faces(f8_faces_um())
+    c0 = f8_box(grid.centres_um) * 1e19 + 1e15
+    d0 = D_UM2_PER_S_IN_CM2_S
+    k = 7.0
+    a, _ = diffuse_fvm(grid, c0, d0 * k, F8_T, 64)
+    b, ib = diffuse_fvm(grid, c0, d0, F8_T, 64, d_multiplier=lambda t: k)
+    assert float(np.max(np.abs(a - b))) <= 1e-12 * float(a.max())
+    assert ib["d_multiplier"] is True
+    c_none, _ = diffuse_fvm(grid, c0, d0, F8_T, 64)
+    c_one, _ = diffuse_fvm(grid, c0, d0, F8_T, 64, d_multiplier=lambda t: 1.0)
+    assert np.array_equal(c_none, c_one)
+    for d in (d0, lambda c: d0 * (1.0 + c / 1e19)):
+        c, _ = diffuse_fvm(grid, c0, d, F8_T, 64, d_multiplier=lambda t: 1.0 + 5.0 * t / F8_T + grid.centres_um ** 2)
+        q0, q1 = grid.dose_cm2(c0), grid.dose_cm2(c)
+        assert abs(q1 - q0) / q0 <= 1e-12
+    for bad in (lambda t: -1.0, lambda t: np.ones(3), lambda t: np.nan):
+        with pytest.raises(ValueError):
+            diffuse_fvm(grid, c0, d0, F8_T, 64, d_multiplier=bad)
+
+
+def test_fvm_time_multiplier_sees_step_times():
+    """The multiplier is called at the time levels of each step: BE half-steps at dt/2 intervals, then CN steps
+    (explicit half at t_n, implicit half at t_n+1); the last call is at t_s."""
+    grid = Grid.from_faces(f8_faces_um())
+    c0 = f8_box(grid.centres_um)
+    seen = []
+    diffuse_fvm(grid, c0, D_UM2_PER_S_IN_CM2_S, 1.0, 4, d_multiplier=lambda t: seen.append(t) or 1.0)
+    assert min(seen) >= 0.0 and max(seen) == pytest.approx(1.0, rel=1e-15)
+    assert {round(t, 12) for t in seen} == {0.125, 0.25, 0.375, 0.5, 0.75, 1.0, 0.0}
+
+
+def test_vertex_grid_matches_legacy_semidiscretization():
+    """Grid.vertex puts cell values on the nodes of a uniform legacy grid (half cells at the ends, face spacing
+    the node spacing), the same semi-discretization as solver.py; with no-flux ends the two agree to 1e-6 of
+    peak (the I6 tolerance) and sum h_i C_i is the trapezoid dose. Boundaries other than no-flux are refused on a
+    vertex grid (the surface node sits on the face)."""
+    x = np.linspace(0.0, 0.8, 8001)       # dx 1e-4 um as in test_fvm_matches_explicit_constant_D
+    grid = Grid.vertex(x)
+    assert np.array_equal(grid.centres_um, x)
+    c0 = _gaussian(x)
+    assert grid.dose_cm2(c0) == pytest.approx(np.trapezoid(c0, x) * 1e-4, rel=1e-13)
+    d = intrinsic_diffusivity("boron", 1000.0)
+    a, _ = diffuse_fvm(grid, c0, d, T_ANNEAL, 400)
+    b, _ = solver.diffuse(x, c0, d, T_ANNEAL)
+    assert float(np.max(np.abs(a - b))) <= 1e-6 * float(b.max())
+    with pytest.raises(ValueError, match="vertex"):
+        diffuse_fvm(grid, c0, d, T_ANNEAL, 10, bc={"kind": "constant_surface", "c_s_cm3": 1e20})

@@ -49,11 +49,33 @@ for both phases. No printed equation says the supersaturation and the
 concentration dependence multiply, so that path is a stated
 assumption and stays off unless asked for.
 
+The optional S(t, x) hook (milestone I7, specs/I7_ted.md; Vol I ch03
+"The optional S(t) hook"; C-12). Passing supersaturation={"callable": f,
+"label": text} or {"from_file": path} replaces the closed forms by a
+caller-supplied interstitial supersaturation S(t, x), t in s from the
+start of the anneal and x in um on the grid. There is no built-in S(t)
+and no default number: no source held here prints a closed-form S(t)
+(stolk1997, eaglesham1994, cowern1999), so a call in hook mode without a
+callable or a file is refused. The supplied S enters eq 7.52 exactly as
+the closed-form and override values do (f_I S + f_V C_V/C_V*, with the
+chosen vacancy model), which for boron and phosphorus is D = S D_A, the
+Vol I hook equation (D-21). The anneal runs through solvers.diffuse_fvm
+on a vertex grid with the eq 7.52 factor as its time-dependent D
+multiplier. The caller's label, and for a file its path and sha256, go
+into info["provenance"] for the structure sidecar (I9). A file is JSON:
+{"label": text, "t_s": [...], "S": [...]} for S(t), or with "x_um": [...]
+and "S" one row per time for S(t, x); it is interpolated linearly inside
+its table and refused outside it.
+
 Units: depth in um on the grid, R_p in cm at this interface, dose
 cm^-2, temperature Celsius, time seconds.
 """
 
 from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
 
 import numpy as np
 
@@ -61,7 +83,15 @@ from . import constants
 from .diffusivity import intrinsic_diffusivity, ni_intrinsic
 from .extrinsic import concentration_dependent_d, diffuse_variable
 from .solver import diffuse
-from .ted import F_I_TABLE_7_4, defect_enhanced_diffusivity, retardation_window, supersaturation, tau_enhanced_s
+from .solvers.fvm import Grid, diffuse_fvm
+from .ted import (
+    DEFAULT_TED_SET,
+    F_I_TABLE_7_4,
+    defect_enhanced_diffusivity,
+    retardation_window,
+    supersaturation,
+    tau_enhanced_s,
+)
 
 # Vacancy response during the transient. Eq 7.52 needs C_V/C_V*, and which
 # value is right depends on how the transient compares with the time the
@@ -89,6 +119,140 @@ from .ted import F_I_TABLE_7_4, defect_enhanced_diffusivity, retardation_window,
 # TED regime, so the choice is not load-bearing. Self-test 10 measures the
 # spread rather than asserting it away.
 VACANCY_MODELS = ("frozen", "steady_state")
+
+# anneal_with_ted's hook keyword is also called supersaturation (spec Interface); the closed form keeps this name.
+_eq_8_43_supersaturation = supersaturation
+
+# The S(t, x) hook (I7). Accepted keys; the FVM step count is a numerical setting, not a physical value
+# (design choice, D-21): CN steps of t/2000 with the giles4 start-up.
+HOOK_KEYS = ("callable", "from_file", "label", "n_steps")
+HOOK_FILE_KEYS = ("label", "t_s", "x_um", "S")
+HOOK_N_STEPS_DEFAULT = 2000
+
+
+def _check_s(s, where):
+    if not np.all(np.isfinite(s)) or np.any(s <= 0.0):
+        bad = np.asarray(s)[~(np.isfinite(s) & (np.asarray(s) > 0.0))].ravel()[0]
+        raise ValueError(f"hook S must be finite and positive ({where}); got {bad!r}")
+
+
+def _load_hook_file(path, x_um, time_s):
+    """Read a JSON S(t[, x]) table, refuse it unless it covers [0, time_s] and the grid, and return
+    (s_of_t, file label, sha256)."""
+    raw = Path(path).read_bytes()
+    table = json.loads(raw)
+    if not isinstance(table, dict) or not set(table) <= set(HOOK_FILE_KEYS) or "t_s" not in table \
+            or "S" not in table:
+        raise ValueError(f"hook file {path}: a JSON object with t_s and S (optional x_um, label) is required; "
+                         f"accepted keys: {', '.join(HOOK_FILE_KEYS)}")
+    t = np.asarray(table["t_s"], dtype=float)
+    sv = np.asarray(table["S"], dtype=float)
+    if t.ndim != 1 or t.size < 2 or not np.all(np.isfinite(t)) or not np.all(np.diff(t) > 0.0):
+        raise ValueError(f"hook file {path}: t_s must be strictly increasing, at least two values")
+    if t[0] > 0.0 or t[-1] < time_s:
+        raise ValueError(f"hook file {path}: t_s covers {t[0]:g}..{t[-1]:g} s, not the anneal 0..{time_s:g} s "
+                         f"(no extrapolation)")
+    if "x_um" in table:
+        xt = np.asarray(table["x_um"], dtype=float)
+        if xt.ndim != 1 or xt.size < 2 or not np.all(np.diff(xt) > 0.0):
+            raise ValueError(f"hook file {path}: x_um must be strictly increasing, at least two values")
+        if sv.shape != (t.size, xt.size):
+            raise ValueError(f"hook file {path}: S shape {sv.shape} must be (len t_s, len x_um)")
+        if xt[0] > float(np.min(x_um)) or xt[-1] < float(np.max(x_um)):
+            raise ValueError(f"hook file {path}: x_um covers {xt[0]:g}..{xt[-1]:g} um, not the grid "
+                             f"(no extrapolation)")
+        _check_s(sv, f"file {path}")
+        rows = np.array([np.interp(x_um, xt, row) for row in sv])
+    else:
+        if sv.shape != t.shape:
+            raise ValueError(f"hook file {path}: S shape {sv.shape} must match t_s {t.shape}")
+        _check_s(sv, f"file {path}")
+        rows = np.repeat(sv[:, None], np.size(x_um), axis=1)
+
+    def s_of_t(tt):
+        k = int(np.clip(np.searchsorted(t, tt, side="right") - 1, 0, t.size - 2))
+        w = (tt - t[k]) / (t[k + 1] - t[k])
+        return (1.0 - w) * rows[k] + w * rows[k + 1]
+
+    return s_of_t, table.get("label"), hashlib.sha256(raw).hexdigest()
+
+
+def _resolve_hook(hook, x_um, time_s):
+    """Validate the hook mapping; return (s_of_t -> S on the grid, provenance dict, n_steps)."""
+    if not isinstance(hook, dict):
+        raise TypeError("supersaturation is a hook mapping {callable: f, label: text} or {from_file: path}; "
+                        "a constant S from outside goes in supersaturation_override")
+    unknown = set(hook) - set(HOOK_KEYS)
+    if unknown:
+        raise ValueError(f"unknown hook keys {sorted(unknown)}; accepted: {', '.join(HOOK_KEYS)}")
+    fn, path = hook.get("callable"), hook.get("from_file")
+    if (fn is None) == (not path) or (fn is not None and path):
+        raise ValueError("no built-in S(t) exists (C-12): supply exactly one of callable or from_file")
+    if fn is not None and not callable(fn):
+        raise ValueError("no built-in S(t) exists (C-12): hook callable is not callable")
+    n_steps = int(hook.get("n_steps", HOOK_N_STEPS_DEFAULT))
+    if n_steps < 2:
+        raise ValueError("hook n_steps must be at least 2 (giles4 start-up)")
+    x = np.asarray(x_um, dtype=float)
+    label = hook.get("label")
+    if fn is not None:
+        prov = {"kind": "callable"}
+
+        def s_of_t(t):
+            try:
+                s = np.broadcast_to(np.asarray(fn(t, x), dtype=float), x.shape)
+            except ValueError as exc:
+                raise ValueError(f"hook S at t = {t:g} s has a shape that does not fit the grid {x.shape}") from exc
+            _check_s(s, f"t = {t:g} s")
+            return s
+    else:
+        s_of_t, file_label, sha = _load_hook_file(path, x, time_s)
+        if label is not None and file_label is not None and label != file_label:
+            raise ValueError(f"hook label {label!r} differs from the file's label {file_label!r}")
+        label = label if label is not None else file_label
+        prov = {"kind": "from_file", "path": str(path), "sha256": sha}
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError("a hook needs a provenance label (caller-supplied text recorded in the sidecar)")
+    prov["label"] = label
+    return s_of_t, prov, n_steps
+
+
+def _anneal_with_hook(x_um, c0_cm3, sp, temp_c, time_s, hook, concentration_dependent, ni_cm3,
+                      vacancy_model):
+    """Hook mode of anneal_with_ted: eq 7.52 with the caller's S(t, x) as a time-dependent D multiplier."""
+    if not float(time_s) > 0.0:
+        raise ValueError("hook mode needs a positive anneal time")
+    s_of_t, prov, n_steps = _resolve_hook(hook, x_um, float(time_s))
+    seen = {"s_min": np.inf, "s_max": -np.inf, "e_max": -np.inf}
+
+    def multiplier(t):
+        s = s_of_t(t)
+        s_v = 1.0 if vacancy_model == "frozen" else 1.0 / s
+        e = defect_enhanced_diffusivity(sp, 1.0, s, s_v)
+        seen["s_min"] = min(seen["s_min"], float(np.min(s)))
+        seen["s_max"] = max(seen["s_max"], float(np.max(s)))
+        seen["e_max"] = max(seen["e_max"], float(np.max(e)))
+        return e
+
+    grid = Grid.vertex(x_um)
+    info = {"S": None, "tau_s": None, "t_enhanced_s": None, "t_normal_s": None,
+            "f_I": F_I_TABLE_7_4[sp], "vacancy_model": vacancy_model, "enhancement": None,
+            "dt_enhanced_cm2": None, "dt_normal_cm2": None,
+            "model": "caller-supplied S(t, x) hook", "supersaturation_source": "hook",
+            "supersaturation_label": prov["label"], "ted_set": None}
+    if concentration_dependent:
+        ni = float(ni_cm3) if ni_cm3 is not None else ni_intrinsic(temp_c)
+        d = concentration_dependent_d(sp, temp_c, ni, field=True)
+        info["model"] += " with eqs 7.41 to 7.44 concentration coupling"
+        info["ni_cm3"] = ni
+    else:
+        d = intrinsic_diffusivity(sp, temp_c)
+    c, sinfo = diffuse_fvm(grid, np.asarray(c0_cm3, dtype=float), d, float(time_s), n_steps,
+                           d_multiplier=multiplier)
+    info.update({"S_min": seen["s_min"], "S_max": seen["s_max"], "enhancement_max": seen["e_max"],
+                 "solver": f"solvers.diffuse_fvm, vertex grid, {sinfo['startup']}", "n_steps": sinfo["n_steps"],
+                 "dt_s": sinfo["dt_s"], "provenance": {"supersaturation": prov}})
+    return c, info
 
 
 def supersaturation_profile(x_um, rp_cm, s_max):
@@ -125,7 +289,8 @@ def supersaturation_profile(x_um, rp_cm, s_max):
 def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
                     dose_cm2, depth_cm=None, depth_dependent=False,
                     concentration_dependent=False, ni_cm3=None,
-                    vacancy_model="frozen", supersaturation_override=None):
+                    vacancy_model="frozen", supersaturation_override=None,
+                    supersaturation=None):
     """
     Anneal an implanted profile through the transient.
 
@@ -163,6 +328,16 @@ def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
 
     The options compose, so an anneal can carry any combination.
 
+    supersaturation (I7) is the optional S(t, x) hook described in the
+    module docstring: {"callable": f, "label": text} with f(t_s, x_um)
+    returning S on the grid, or {"from_file": path}; an optional "n_steps"
+    sets the FVM step count. Absent (None), the closed forms run unchanged.
+    It cannot be combined with supersaturation_override or with
+    depth_dependent (the hook carries its own depth dependence); the
+    concentration coupling and the vacancy model apply as above. In hook
+    mode tau and the two-phase budgets do not exist and are None; info
+    carries S_min, S_max, enhancement_max and provenance instead.
+
     Returns (profile, info). info carries supersaturation, tau, time
     spent enhanced, and both diffusion budgets. The enhanced budget is
     quoted at S_max in either case, so it describes the deepest part of
@@ -175,6 +350,14 @@ def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
             f"cannot be evaluated. Available: {sorted(F_I_TABLE_7_4)}.")
     if vacancy_model not in VACANCY_MODELS:
         raise ValueError(f"vacancy_model must be one of {VACANCY_MODELS}")
+    if supersaturation is not None:
+        if supersaturation_override is not None:
+            raise ValueError("supersaturation hook and supersaturation_override given both; choose one")
+        if depth_dependent:
+            raise ValueError("depth_dependent applies to the closed forms; a hook supplies its own S(t, x) depth "
+                             "dependence")
+        return _anneal_with_hook(x_um, c0_cm3, sp, temp_c, time_s, supersaturation,
+                                 concentration_dependent, ni_cm3, vacancy_model)
 
     d_a = intrinsic_diffusivity(sp, temp_c)
     # The supersaturation normally comes from eq 8.43, the implant's own
@@ -183,7 +366,7 @@ def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
     # enters: the Deal-Grove project reports the supersaturation a growing
     # oxide injects, and passing it here anneals under that instead. Nothing
     # about oxidation is computed in this project.
-    s = (supersaturation(temp_c) if supersaturation_override is None
+    s = (_eq_8_43_supersaturation(temp_c) if supersaturation_override is None
          else float(supersaturation_override))
     if s <= 0.0:
         raise ValueError("supersaturation must be positive")
@@ -211,7 +394,10 @@ def anneal_with_ted(x_um, c0_cm3, species, temp_c, time_s, rp_cm,
             "enhancement": enh,
             "dt_enhanced_cm2": d_enh * t_enh,
             "dt_normal_cm2": d_a * t_norm,
-            "model": " with ".join(parts)}
+            "model": " with ".join(parts),
+            "supersaturation_source": ("icf closed form, eq 8.43" if supersaturation_override is None
+                                       else "supersaturation_override"),
+            "ted_set": DEFAULT_TED_SET}
 
     # Depth shape of the enhancement, 1 everywhere for the box. The figure
     # 8.39 ramp applies to the interstitial population, so it scales the

@@ -1,5 +1,5 @@
 Milestone: I7
-Status: accepted
+Status: implemented
 # TED: ICF closed forms kept; optional caller-supplied S(t) hook with no default numbers
 
 ## Purpose
@@ -76,3 +76,11 @@ Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (
 
 - C-12, C-29, C-34, C-20: as listed; no S(t) default numbers.
 - Rows "as in module" inherit the module's own tolerances; any check without one is reported in I1.
+
+## Implementation (2026-12-02)
+- Code: `ted.py` (named sets `icf` default and `stolk1997_E311`, `TedSet`, `ted_set`, `supersaturation(T, set=)`), `ted_anneal.py` (`anneal_with_ted(..., supersaturation=None)`, the hook), `solvers/fvm.py` (`d_multiplier(t)`, `Grid.vertex`). Data: `examples/example_b_10keV_ted.yaml`, `examples/example_b_10keV_ted_hot.yaml`.
+- Decisions: D-21 (sets, Stolk prefactor refused, hook factor via eq 7.52, FVM multiplier and vertex grid, file format, label, keyword names, test rename), D-22 (example recipes as data, no loader, PyYAML in the dev extra).
+- Interface as built: the spec's `model="box"|"depth"` and `vacancy=` are the existing `depth_dependent=` and `vacancy_model=` keywords (D-21). `supersaturation(T, set="stolk1997_E311")` raises: the eq 16 prefactor 1/(4 pi alpha Gamma) needs Gamma = exp(S_f/k), not in this spec or the registry (stolk1997 p.6047 read; C-29). The hook's S enters eq 7.52, so D = S D_A for B and P (the spec's eq 5) and f_I S + f_V C_V/C_V* for As and Sb (D-21, proposed register item).
+- Tests: `tests/test_ted.py::test_prefactors_1p22em2_and_3p08em15_from_registry` (renamed from the spec's name, which is not a valid Python name), `::test_stolk_1p38_is_sensitivity_set_not_default`, `::test_1p38_never_combined_with_3p8`; `tests/test_ted_hook.py` (the four spec tests plus negative/non-finite S, file range refusals, shared refusals, constant-S and box cross-checks); `tests/test_fvm.py` (three multiplier/vertex-grid tests); `tests/test_recipe.py` (gate item 6 and the src lint). I1 self-test ports unchanged.
+- Numbers: S prefactor from the constants 1.2251e-2 (printed 1.22e-2, within the stated 1 %; rounds to 1.23e-2, D-21); tau prefactor 3.0797e-15 (printed 3.08e-15, T2). Constant hook S = 50 vs solver.py 3.6e-5 (B), 8.0e-5 (As) of peak; box via the hook vs closed form, 800 C 120 s, 2.0e-5 of peak, 1e17 crossing 192.5 nm both; recipe pair 1e17 crossings 135 nm hot, 192 nm cold.
+- Legacy printed output byte-identical (13-script loop compared with cmp).

@@ -263,6 +263,10 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | a = 2.7e-8 cm; d_I = 51 exp(-1.8 / kT); C_Si = 5e22 | section 8.9 example, a as half the 5.41e-8 cm lattice constant | Carried as printed |
 | f_I: B 1.0, P 1.0, As 0.4, Sb 0.02, Si 0.6 | Table 7.4 | Boron's 1.0 justifies the full multiplier in ted_anneal.py |
 | Amorphization and boron-complex caveats | Note under eq 8.47; section 8.9 | Documented limits; depth argument provided for the SPE case. The amorphization half is now testable through damage.py eq 8.34, and the section 8.9 example is confirmed to sit below the threshold |
+| Named TED sets (I7): `icf` default, `stolk1997_E311` sensitivity only | C-29; D-21 | Selected by registered name only; `tests/test_ted.py::test_stolk_1p38_is_sensitivity_set_not_default` |
+| Printed results carried for comparison: S prefactor 1.22e-2, S energy 1.19 eV, tau prefactor 3.08e-15 s, tau energy 3.57 eV | plummer2023icf p.406, p.408 (registry ted.icf.S_pre, S_Ea VERIFIED VR#7; tau_Ea VERIFIED VP1201b; tau_pre per spec, verified in print) | Recomputed 1.2251e-2 (within the stated 1 %; rounds to 1.23e-2 at a = 2.7e-8 cm, D-21) and 3.0797e-15 (T2); `test_prefactors_1p22em2_and_3p08em15_from_registry` |
+| Stolk E_311 = E_f - E_b = 3.18 - 1.8 = 1.38 eV; E_evap = E_b + E_m = 3.57 eV; eq 16 form 1/(4 pi alpha Gamma) exp((E_f - E_b)/kT) | stolk1997 journal p.6047 (PDF p.18) | verified in print (stolk1997 PDF p.18, read in I7). The prefactor needs Gamma = exp(S_f/k), not printed there: the set is refused on evaluation (C-29, D-21) |
+| Stolk {311} dissolution activation 3.8 +/- 0.2 eV, a different quantity | stolk1997 journal p.6035 (registry ted.stolk1997.dissolution, VERIFIED VP1201b; page not opened in I7) | second-hand here. `TedSet` refuses it as a duration energy; `test_1p38_never_combined_with_3p8` |
 
 ### ted_anneal.py
 
@@ -279,6 +283,11 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | D_A held at its intrinsic value through both phases | The figure 8.47 box model as printed | The default, and what the printed figure 8.35 checks run against |
 | Concentration coupling, optional | Stated assumption, not a sourced equation. Eqs 7.41 to 7.44 are printed and eq 8.43 is printed, but nothing says the supersaturation and the concentration dependence multiply. Off unless asked for | Reduces to the intrinsic run to 7e-8 of peak far below ni, which is the regression that says it adds nothing where it should not (test 7). Above ni it raises D up to 43 times intrinsic at 1e15 cm-2 and diffuses correspondingly further, conserving dose (test 8). The figure 8.35 inversion survives with it on (test 9) |
 | Cost of the coupling | Numerical observation | With both enhancements multiplying, D reaches a few times 1e4 of intrinsic and the eq 7.38 explicit bound follows it down. That is the practical argument for an implicit solver if this path is used beyond checking |
+| Optional S(t, x) hook (I7), no default numbers | Vol I ch03 "The optional S(t) hook"; C-12: no source held prints a closed-form S(t) (stolk1997, eaglesham1994, cowern1999) | Hook mode without a callable or file is refused; neither module carries a peak value or time constant for it (`test_hook_has_no_default_numbers`). Absent, the closed-form result is bit-identical to a rebuild of the pre-I7 path (`test_hook_absent_matches_closed_forms`) |
+| Hook S enters eq 7.52 (f_I S + f_V C_V/C_V*) | eq 7.52, Table 7.4; D-21 (design choice; equals D = S D_A for f_I = 1) | Constant S = 50 against solver.py at the eq 7.52 D: 3.6e-5 (B), 8.0e-5 (As) of peak, tolerance 1e-4 (design choice); the figure 8.47 box handed to the hook reproduces the closed-form 800 C, 120 s run to 2.0e-5 of peak, tolerance 1e-3 (design choice), 1e17 crossing 192.5 nm both |
+| Hook solver: solvers.diffuse_fvm on a vertex grid, D multiplier per step, 2000 steps by default | D-21 (numerical setting) | Dose conserved to 3e-13 relative (T6, 1e-12) |
+| Hook file: JSON {label, t_s, S[, x_um]}, bilinear inside the table, refused outside | D-21 | `test_hook_file_refuses_out_of_range_and_bad_tables`; label and sha256 recorded in `info["provenance"]` for the sidecar (I9) |
+| Fig. 8.35 pair as data, `examples/example_b_10keV_ted.yaml` (800 C, 120 s) and `_hot.yaml` (1000 C, 10 s) | Vol I ch03 sec:imp:recipes; stand-in implant as below; grid 0-0.4 um, 801 points (self-test grid) | Both Fig. 8.35 statements (T8) and 1e17 crossings 135 / 192 nm (regression on self-test 4, T2); `tests/test_recipe.py`, D-22 |
 
 ### extrinsic.py
 
@@ -403,6 +412,9 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Constant surface, Cs 1e20, D 2.5e-13, 900 s, 0-2 um, 4000 cells, 2000 steps | worst 2.2e-5 relative above 1e-3 Cs; dose 1.6926e15 cm^-2, 7.2e-7 from eq 7.27 (tolerance 1e-4 each) | plummer2023icf eqs 7.26-7.27; inputs from extrinsic.py test 3; `test_fvm_constant_surface_erfc_and_dose` | own calculation |
 | Gaussian spreading, solver.py test 1 inputs, 1600 cells, 200 steps | dRp 64.626 nm against sqrt(dRp^2 + 2Dt) 64.626 nm, 1.7e-9 relative (tolerance 1e-4) | eq 8.9 spreading law; `test_fvm_gaussian_spreading` | own calculation |
 | Dose conservation on the F8 grid, constant, cell-array and D(C) | relative <= 1e-12 for every start-up | spec benchmark; `test_fvm_dose_conserved` | own calculation |
+| Time-dependent D multiplier (I7) | explicit CN half at t_n, implicit half at t_n+1, BE half-step at its end time | I6 spec Interface ("TED/OED as a time-dependent multiplier"); D-21 | design choice |
+| Multiplier identities | constant k equals D k to 1e-12 of peak; m = 1 bit-identical to none; dose 1e-12 with m(t, x) | `test_fvm_time_multiplier_identities`, `test_fvm_time_multiplier_sees_step_times` | own calculation |
+| `Grid.vertex(x)`: values on legacy nodes, half end cells, face spacing = node spacing; no-flux only | against solver.py, boron 1000 C 600 s, dx 1e-4 um: within 1e-6 of peak (I6 tolerance); at dx 5e-4 the explicit solver's own step error is 9e-6 | D-21; `test_vertex_grid_matches_legacy_semidiscretization` | own calculation |
 
 ### figures.py
 
@@ -632,7 +644,7 @@ Test 4e checks the choice by round trip.
 
 | Value | Where | Why |
 | --- | --- | --- |
-| Boron 10 keV, 5e13 cm-2 implant | ted_anneal.py figure 8.35 test | The book does not print the plotted experiment's conditions; the tested claims are the text's two statements about the figure |
+| Boron 10 keV, 5e13 cm-2 implant | ted_anneal.py figure 8.35 test; `examples/example_b_10keV_ted*.yaml` (I7) | The book does not print the plotted experiment's conditions; the tested claims are the text's two statements about the figure |
 | D = 2.5e-13 cm2/s and t = 900 s | extrinsic.py figure 7.19 test | The anneal time is not printed; the tested claims are shape statements independent of the choice |
 
 ## Figure readings
