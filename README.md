@@ -47,7 +47,7 @@ The modules live in the package `implant_diffusion` (`src/implant_diffusion/`). 
 tests (each numbered self-test check is one pytest test):
 
 ```
-pip install -e .[dev]
+pip install -e ".[dev]"
 pytest -q
 ```
 
@@ -55,11 +55,10 @@ pytest -q
 thirteen-line shell loop. The HDF5 export tests need h5py, which the
 `dev` extra installs; without it they are skipped with that reason.
 Each module still prints and asserts its own checks when run as a
-script, and the top-level files of the same names stay as thin
-wrappers:
+script, and thin wrappers of the same names live in `scripts/legacy/`:
 
 ```
-python3 diffusivity.py        # or: python3 -m implant_diffusion.diffusivity
+python scripts/legacy/diffusivity.py   # or: python -m implant_diffusion.diffusivity
 ```
 
 Constants have two modes (milestone I2, `constants.py`): `exact`, the
@@ -73,11 +72,11 @@ Details in `PROVENANCE.md` and `DECISIONS.md` (D-4, D-12).
 ## Figures
 
 ```
-pip install -e .[plot]
-python3 figures/make_figures.py --report /tmp/figures_report.txt
+pip install -e ".[plot]"
+python scripts/make_figures.py --report /tmp/figures_report.txt
 ```
 
-Fourteen figures into `figures/` (or `--outdir`), drawn on the source's own axes so
+Fourteen figures into `docs/figures/` (or `--outdir`), drawn on the source's own axes so
 each can sit beside its printed counterpart. Every curve is computed by
 the modules. None is copied from a printed plot. Each caption carries
 its conditions, their source, and the module that produced the curves.
@@ -90,25 +89,25 @@ compared, since they depend on the platform's font rasterizer.
 doping, the fit behind ICF figure 7.15, and the drive-in profile it
 turns into a sheet resistance of 867 ohm/sq against the printed 900.
 
-![Electrical readout](figures/fig12_electrical_readout.png)
+![Electrical readout](docs/figures/fig12_electrical_readout.png)
 
 **Where the printed tables run out.** Below 10 keV every table here
 stops, and extrapolating one misses the measured runs by up to 95
 percent. On the right, the only estimated quantity in the project
 against the two runs that measured it.
 
-![Local TRIM runs](figures/fig11_trim_measurements.png)
+![Local TRIM runs](docs/figures/fig11_trim_measurements.png)
 
 **Dopant crossing into a growing oxide.** Phosphorus piles up at the
 advancing interface while boron is drawn in and depletes, from one
 solver and the eq 7.50 coefficients alone.
 
-![Interface segregation](figures/fig13_segregation.png)
+![Interface segregation](docs/figures/fig13_segregation.png)
 
 **Four species at one energy.** Heavier ions stop shallower, with every
 moment from Table 8.1.
 
-![Implant profiles](figures/fig01_implant_profiles.png)
+![Implant profiles](docs/figures/fig01_implant_profiles.png)
 
 <details>
 <summary>All fourteen figures</summary>
@@ -151,7 +150,7 @@ Python 3.10 or later and numpy 2.x, needed for `np.trapezoid`; scipy, for
 the banded solve of the finite-volume solver (`solvers/fvm.py`) and as the
 reference erfc of the `extrinsic.py` self-test. Optional: h5py (`.[export]`),
 imported only when a structure file is written or read; matplotlib
-(`.[plot]`), imported only by `figures/make_figures.py`; pytest, ruff, PyYAML,
+(`.[plot]`), imported only by `scripts/make_figures.py`; pytest, ruff, PyYAML,
 h5py and matplotlib (`.[dev]`).
 
 ## Scope

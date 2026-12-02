@@ -6,8 +6,8 @@ said here and no code uses it; the model falls back to something
 simpler instead.
 
 Module names below (`moments.py`, `range_tables.py`, ...) are files in
-`src/implant_diffusion/` since milestone I1; the top-level files of the
-same names are thin wrappers. Self-test "test n" means numbered check n
+`src/implant_diffusion/` since milestone I1; thin wrappers of the same
+names live in `scripts/legacy/` (moved from the repository root, D-27). Self-test "test n" means numbered check n
 of the module's `_selftest`, run by `tests/test_<module>.py` as
 `test_<module>_check_<n>`.
 
@@ -463,10 +463,11 @@ Named diffusivity sets (milestone I3; never combined, one name per call, default
 | Integration file (writer side) | N_A 1e16, N_D 1e17 cm^-3 (spec Parameters, Vol I ch05); grid 0-2 um, 201 nodes, junction 0.995 um (D-25); doses 9.95e12 and 1.005e12 cm^-2 at T6 | `test_abrupt_junction_payload_doping_and_dose`, `test_abrupt_junction_file_for_vbi_0p77384` | design choice (inputs); own calculation (doses) |
 | V_bi of that file | 0.77384 V, asserted by the device repo (T-I9-1) | Vol I ch05 "Cross-repository check", own calc `figures/src/F11_pn_equilibrium.py` (tcad-plan registry `bench.pn.Vbi`, recomputed VR#21); `test_vbi_0p77384_from_file_doping` skipped | own calculation (not asserted here) |
 
-### figures/make_figures.py
+### scripts/make_figures.py
 
-The figure script lives in `figures/` since I9 (Vol I ch03 docs item 8;
-before I9 it was `src/implant_diffusion/figures.py` with a root wrapper).
+The figure script is `scripts/make_figures.py` and writes to `docs/figures/`
+(D-27); from I9 to D-27 it was `figures/make_figures.py` (Vol I ch03 docs
+item 8), before I9 `src/implant_diffusion/figures.py` with a root wrapper.
 It starts from matplotlib's defaults with DejaVu Sans pinned, and writes a
 text report of what each figure plots; CI diffs that report against
 `tests/data/figures_report_expected.txt` (gate V5, D-26). Every caption

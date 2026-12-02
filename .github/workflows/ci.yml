@@ -19,13 +19,18 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[dev]
+          pip install -e ".[dev]"
       - name: Lint
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Legacy scripts (scripts/legacy, D-27)
+        run: |
+          for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do
+            python scripts/legacy/$f.py > /dev/null || { echo "legacy $f failed"; exit 1; }
+          done
       - name: Figures regenerate (V5)
         run: |
-          python figures/make_figures.py --outdir /tmp/figs --report /tmp/figures_report.txt
+          python scripts/make_figures.py --outdir /tmp/figs --report /tmp/figures_report.txt
           diff tests/data/figures_report_expected.txt /tmp/figures_report.txt
-          for f in figures/fig*.png; do test -s "/tmp/figs/$(basename "$f")" || { echo "missing $f"; exit 1; }; done
+          for f in docs/figures/fig*.png; do test -s "/tmp/figs/$(basename "$f")" || { echo "missing $f"; exit 1; }; done

@@ -18,12 +18,14 @@ All notable changes to this project, in the [Keep a Changelog](https://keepachan
 - `DECISIONS.md` (D-1 to D-26), `CITATION.cff`, this changelog.
 
 ### Changed
+- Layout (D-27): the 13 legacy wrappers moved from the root to `scripts/legacy/` (same names, byte-identical output); the figure script to `scripts/make_figures.py`, its PNGs to `docs/figures/`. `pyproject.toml` is the only dependency list, with extras `plot`, `export`, `interactive`, `all` and `dev`.
 - `figures.py` moved from the package to `figures/make_figures.py`; it starts from matplotlib's defaults with DejaVu Sans pinned, and the committed PNGs were regenerated with it (I9).
 - README: tests run with `pytest -q` instead of the shell loop; straggle comparison stated as straggle, not variance; the oxidation repo's `thermal_history.json` and this repo's `structure.h5` described as the only coupling (I9).
 - PROVENANCE: ICF edition and PDF identified by catalogue data; constants-mode table and a Register column on the open items; Fair 1981 boron and phosphorus statements relabelled (I9).
 - The electrical self-test prints the mobility model first (I8); no other legacy printed output changed.
 
 ### Removed
+- `requirements.txt` (D-27; `pyproject.toml` lists every dependency).
 - The root `figures.py` wrapper (the script is `figures/make_figures.py`).
 
 See `DECISIONS.md` for every choice and `PROVENANCE.md` for the source of every number.

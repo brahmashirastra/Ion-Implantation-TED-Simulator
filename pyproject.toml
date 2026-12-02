@@ -9,12 +9,28 @@ description = "Ion implantation, diffusion and transient enhanced diffusion in s
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+# The only dependency list (requirements.txt removed, D-27): every runtime import of src/implant_diffusion.
 dependencies = ["numpy>=2.0", "scipy"]
 
 [project.optional-dependencies]
-plot = ["matplotlib"]
+plot = ["matplotlib>=3.6"]
 export = ["h5py>=3.8"]
-dev = ["pytest", "ruff", "pyyaml", "h5py>=3.8", "matplotlib"]
+interactive = ["matplotlib>=3.6", "ipywidgets>=8"]
+all = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8"]
+# pyyaml: tests/test_recipe.py reads the example recipes; pillow comes with matplotlib (GIF demos).
+dev = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8", "pytest", "ruff", "pyyaml"]
+
+[project.urls]
+Homepage = "https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,6 +50,6 @@ select = ["E", "F", "W", "I"]
 
 [tool.ruff.lint.per-file-ignores]
 # Lint debt carried over from the flat scripts; ignored rather than rewriting physics code in I1.
-"figures/make_figures.py" = ["E402", "E501"]
+"scripts/make_figures.py" = ["E402", "E501"]
 "src/implant_diffusion/extrinsic.py" = ["E501", "E731"]
 "src/implant_diffusion/masking.py" = ["E402", "E501", "F841"]

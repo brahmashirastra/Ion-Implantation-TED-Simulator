@@ -6,8 +6,12 @@
   "DECISIONS.md",
   "specs/*.md",
   ".agent/*.md",
-  "*.py",
+  "docs/*.md",
+  "scripts/*.py",
+  "scripts/legacy/*.py",
+  "examples/*.py",
   "src/implant_diffusion/*.py",
+  "src/implant_diffusion/solvers/*.py",
   "tests/*.py"
  ],
  "skip": [],

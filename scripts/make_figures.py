@@ -1,5 +1,5 @@
 """
-figures/make_figures.py
+scripts/make_figures.py
 
 Generates the project's figure set from the modules. Every curve is
 computed by the physics modules. None is copied from a printed plot in the
@@ -40,8 +40,8 @@ Conditions per figure, with the same sourcing discipline as the code:
  14. The eq 8.34 amorphization threshold against the section 8.9
      implant, and the eq 8.33 timescale separation.
 
-Output: PNG files in this folder (figures/). Run from a clean checkout as
-python3 figures/make_figures.py [--outdir DIR] [--report FILE]. The report
+Output: PNG files in docs/figures/. Run from a clean checkout as
+python3 scripts/make_figures.py [--outdir DIR] [--report FILE]. The report
 is a text summary of what each figure plots (data extents and sums of every
 curve, titles, captions and label strings, fixed axis limits), the V5
 diff target; PNG pixels depend on the platform's font rasterizer and are
@@ -106,9 +106,8 @@ from implant_diffusion.segregation import SEGREGATION_M, diffuse_with_moving_int
 from implant_diffusion.ted import supersaturation, tau_enhanced_s
 from implant_diffusion.ted_anneal import anneal_with_ted
 
-# Output folder: this script's own folder (figures/), as the flat script
-# wrote next to itself before I1; main(outdir=...) writes elsewhere.
-OUT = os.path.dirname(os.path.abspath(__file__))
+# Output folder: docs/figures/ of this checkout (D-27); main(outdir=...) writes elsewhere.
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "figures")
 REPORT = []   # text lines filled by _save, one block per figure
 
 K0, K1, K2, K3 = "0.05", "0.38", "0.58", "0.75"   # grayscale line family
@@ -1431,7 +1430,7 @@ def main(outdir=None, report=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Regenerate every figure (V5).")
-    ap.add_argument("--outdir", default=None, help="folder for the PNGs (default: figures/)")
+    ap.add_argument("--outdir", default=None, help="folder for the PNGs (default: docs/figures/)")
     ap.add_argument("--report", default=None, help="write the text report here")
     a = ap.parse_args()
     main(a.outdir, a.report)

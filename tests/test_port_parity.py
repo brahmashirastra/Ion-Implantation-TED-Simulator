@@ -72,6 +72,6 @@ def test_check_count_matches_legacy_main(module_name):
 
 @pytest.mark.parametrize("module_name", SELFTEST_MODULES)
 def test_legacy_scripts_still_exit_zero(module_name):
-    proc = subprocess.run([sys.executable, f"{module_name}.py"], cwd=REPO, capture_output=True, text=True,
-                          timeout=600)
+    proc = subprocess.run([sys.executable, str(REPO / "scripts" / "legacy" / f"{module_name}.py")], cwd=REPO,
+                          capture_output=True, text=True, timeout=600)
     assert proc.returncode == 0, proc.stderr[-2000:]

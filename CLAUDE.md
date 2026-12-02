@@ -1,5 +1,5 @@
 # Agent guide: implant and diffusion repo
-Today: ion implantation, diffusion and TED simulator, package `implant_diffusion` in `src/implant_diffusion/` (milestone I1: 14 modules, 13 self-test modules ported to pytest; distribution `implant-diffusion-sim`). Top-level `<module>.py` files are thin legacy wrappers kept until I9. Do not rename the repo.
+Today: ion implantation, diffusion and TED simulator, package `implant_diffusion` in `src/implant_diffusion/` (milestone I1: 14 modules, 13 self-test modules ported to pytest; distribution `implant-diffusion-sim`). Legacy wrappers of the 13 self-test modules live in `scripts/legacy/` (same names and output); figures come from `scripts/make_figures.py` into `docs/figures/` (D-27). Do not rename the repo.
 
 Scope boundary
 - No imports between suite repos (oxidation, implant, device); each runs standalone.
@@ -18,4 +18,4 @@ Work rules
 - `DECISIONS.md` is append-only (D-n entries); `PROVENANCE.md` traces every number.
 - Public repo: nothing personal in any file or commit.
 
-Run tests: `pip install -e .[dev] && ruff check . && pytest -q`. Legacy alternative: `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 $f.py || break; done`. Find code: `python3 .agent/tools/ctx.py "<task>"`.
+Run tests: `pip install -e ".[dev]" && ruff check . && pytest -q`. Legacy alternative: `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 scripts/legacy/$f.py || break; done`. Figures (V5): `python scripts/make_figures.py --report /tmp/r.txt && diff tests/data/figures_report_expected.txt /tmp/r.txt`. Find code: `python3 .agent/tools/ctx.py "<task>"`.
