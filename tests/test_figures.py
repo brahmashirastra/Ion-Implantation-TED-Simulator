@@ -53,6 +53,9 @@ def test_readme_shows_every_figure_and_demo():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for p in sorted(FIGURES.glob("fig*.png")):
         assert f"](docs/figures/{p.name})" in readme, p.name
+        assert f"[PDF](docs/figures/{p.stem}.pdf)" in readme, p.stem
+    for ref in re.findall(r"\]\((docs/figures/[^)]+)\)", readme):      # every referenced file exists
+        assert (ROOT / ref).is_file(), ref
     for name in DEMOS:
         assert f"](docs/figures/{name})" in readme, name
 
