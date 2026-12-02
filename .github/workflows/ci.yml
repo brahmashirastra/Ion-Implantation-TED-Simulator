@@ -31,6 +31,6 @@ jobs:
           done
       - name: Figures regenerate (V5)
         run: |
-          python scripts/make_figures.py --outdir /tmp/figs --report /tmp/figures_report.txt
+          python scripts/make_figures.py --outdir /tmp/figs > /tmp/figures_report.txt
           diff tests/data/figures_report_expected.txt /tmp/figures_report.txt
           for f in docs/figures/fig*.png; do test -s "/tmp/figs/$(basename "$f")" || { echo "missing $f"; exit 1; }; done

@@ -1,0 +1,8 @@
+# Printed interstitial supersaturation numbers of Stolk et al. 1997 (J. Appl. Phys. 81, 6031), plotted in
+# fig13 as a marked comparison only. The TED set stolk1997_E311 is refused on evaluation (its prefactor needs
+# S_f, not printed; C-29), so these points are not computed by the package and no curve is drawn through them.
+# kind: model = the paper's model value ("about"), experiment = the range of typical experimental values.
+kind,temp_c,s_low,s_high,source,status
+model,800,4000,4000,"stolk1997 journal p.6047, read from the page (DECISIONS D-21)",verified in print (printed as "about")
+model,1000,400,400,"stolk1997 journal p.6047, read from the page (DECISIONS D-21)",verified in print (printed as "about")
+experiment,1000,20,200,"stolk1997, as recorded in specs/I7_ted.md (Vol I appB tab:b-ted)",second-hand

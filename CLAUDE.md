@@ -18,4 +18,4 @@ Work rules
 - `DECISIONS.md` is append-only (D-n entries); `PROVENANCE.md` traces every number.
 - Public repo: nothing personal in any file or commit.
 
-Run tests: `pip install -e ".[dev]" && ruff check . && pytest -q`. Legacy alternative: `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 scripts/legacy/$f.py || break; done`. Figures (V5): `python scripts/make_figures.py --report /tmp/r.txt && diff tests/data/figures_report_expected.txt /tmp/r.txt`. Find code: `python3 .agent/tools/ctx.py "<task>"`.
+Run tests: `pip install -e ".[dev]" && ruff check . && pytest -q`. Legacy alternative: `for f in moments profiles range_tables diffusivity solver ted ted_anneal extrinsic predep damage masking electrical segregation; do python3 scripts/legacy/$f.py || break; done`. Figures (V5): `python scripts/make_figures.py > /tmp/r.txt && diff tests/data/figures_report_expected.txt /tmp/r.txt`; demos: `python scripts/make_demos.py`. Find code: `python3 .agent/tools/ctx.py "<task>"`.

@@ -73,72 +73,46 @@ Details in `PROVENANCE.md` and `DECISIONS.md` (D-4, D-12).
 
 ```
 pip install -e ".[plot]"
-python scripts/make_figures.py --report /tmp/figures_report.txt
+python scripts/make_figures.py > /tmp/figures_report.txt
+python scripts/make_demos.py
 ```
 
-Fourteen figures into `docs/figures/` (or `--outdir`), drawn on the source's own axes so
-each can sit beside its printed counterpart. Every curve is computed by
-the modules. None is copied from a printed plot. Each caption carries
-its conditions, their source, and the module that produced the curves.
-The report is a text summary of what every figure plots; CI regenerates
-the figures from a clean checkout and diffs that report against
+`scripts/make_figures.py` writes sixteen figures into `docs/figures/`
+(or `--outdir`), numbered in the order this README shows them, in one
+shared style. Every curve is computed by the package or read from a
+sourced data file in `scripts/data/`; none is copied from a printed
+plot, and combinations the package refuses are not drawn. The grey
+footnote under each figure names its source, the parameter sets and the
+module that computed it. The report is a text summary of what every
+figure plots, at 6 significant digits; CI regenerates the figures from a
+clean checkout and diffs that report against
 `tests/data/figures_report_expected.txt` (gate V5). PNG pixels are not
 compared, since they depend on the platform's font rasterizer.
-
-**What the junction measures.** Caughey and Thomas mobility against
-doping, the fit behind ICF figure 7.15, and the drive-in profile it
-turns into a sheet resistance of 867 ohm/sq against the printed 900.
-
-![Electrical readout](docs/figures/fig12_electrical_readout.png)
-
-**Where the printed tables run out.** Below 10 keV every table here
-stops, and extrapolating one misses the measured runs by up to 95
-percent. On the right, the only estimated quantity in the project
-against the two runs that measured it.
-
-![Local TRIM runs](docs/figures/fig11_trim_measurements.png)
-
-**Dopant crossing into a growing oxide.** Phosphorus piles up at the
-advancing interface while boron is drawn in and depletes, from one
-solver and the eq 7.50 coefficients alone.
-
-![Interface segregation](docs/figures/fig13_segregation.png)
-
-**Four species at one energy.** Heavier ions stop shallower, with every
-moment from Table 8.1.
+`scripts/make_demos.py` writes three animated GIFs, committed beside the
+figures (D-28).
 
 ![Implant profiles](docs/figures/fig01_implant_profiles.png)
+![Pearson plane](docs/figures/fig02_pearson_plane.png)
+![Pearson anchors](docs/figures/fig03_pearson_anchors.png)
+![Three-moment paths](docs/figures/fig04_three_moment_paths.png)
+![TRIM measurements](docs/figures/fig05_trim_measurements.png)
+![Masking](docs/figures/fig06_masking.png)
+![Lateral sources](docs/figures/fig07_lateral_sources.png)
+![Damage](docs/figures/fig08_damage.png)
+![Diffusivity sets](docs/figures/fig09_diffusivity_sets.png)
+![Predeposition and drive-in](docs/figures/fig10_predep_drivein.png)
+![Extrinsic diffusion](docs/figures/fig11_extrinsic.png)
+![Solver start-up](docs/figures/fig12_solver_startup.png)
+![TED closed forms](docs/figures/fig13_ted_closed_forms.png)
+![TED inversion](docs/figures/fig14_ted_inversion.png)
+![Segregation](docs/figures/fig15_segregation.png)
+![Electrical readout](docs/figures/fig16_electrical_readout.png)
 
-<details>
-<summary>All fourteen figures</summary>
+Demos:
 
-| File | Content |
-|---|---|
-| `fig01_implant_profiles.png` | B, P, As, Sb at 100 keV from Table 8.1 |
-| `fig02_pearson_plane.png` | Ashworth classification plane with the four anchors |
-| `fig03_pearson_anchors.png` | Each anchor built as its own Pearson type |
-| `fig04_masking.png` | Gate masking, both transmitted doses |
-| `fig05_predep_drivein.png` | Predeposition and drive-in |
-| `fig06_diffusivities.png` | Arrhenius fan, six species |
-| `fig07_extrinsic.png` | Field enhancement and concentration-dependent D |
-| `fig08_ted_closed_forms.png` | Supersaturation and TED duration against temperature |
-| `fig09_ted_inversion.png` | The TED temperature inversion |
-| `fig10_three_moment_paths.png` | Joined half-Gaussian and Edgeworth, and where each stops |
-| `fig11_trim_measurements.png` | Low-energy band and the measured kurtoses |
-| `fig12_electrical_readout.png` | Mobility, sheet resistance and junction depth |
-| `fig13_segregation.png` | Interface pile-up, depletion, and the h sweep |
-| `fig14_damage.png` | Amorphization threshold and the stopping time |
-
-</details>
-
-Four figures have no printed counterpart: the Pearson classification
-plane, showing where the four anchor implants fall and which type each
-builds as; the comparison of the two three-moment constructions, which
-shows where each one runs out; the local TRIM results, which show what
-extrapolating the printed tables below 10 keV costs and how the
-kurtosis estimate reads against measurement; and the damage figure,
-which puts the amorphization threshold and the stopping time beside
-the implant they bound.
+![TED inversion demo](docs/figures/demo_ted_inversion.gif)
+![Masked anneal demo](docs/figures/demo_masked_anneal_2d.gif)
+![Solver start-up demo](docs/figures/demo_solver_startup.gif)
 
 Implant panels show no channeling tails. Gaussian and Pearson curves
 cannot produce one, so their absence is honest rather than a modelling

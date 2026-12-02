@@ -15,10 +15,12 @@ All notable changes to this project, in the [Keep a Changelog](https://keepachan
 - Named mobility models `caughey_thomas1967` (default, clamped at 1e20 cm^-3) and `masetti1983`, returned with every result (I8).
 - `export.py`: `export_structure` writes `structure.h5` and its JSON sidecar (constants mode, parameter sets, TED provenance, warnings, dose checks; `activation = "assumed_full"` on net doping) and `read_structure` reads it back with the version, units and hash refusals; optional extra `export` (h5py) (I9).
 - `figures/make_figures.py` with a text report of what each figure plots; CI regenerates every figure from a clean checkout and diffs the report (gate V5) (I9).
+- Figures 07 (lateral sources) and 12 (solver start-up), the 2D masked implant in figure 06, Stolk's printed supersaturations in figure 13 from `scripts/data/stolk1997_supersaturation.csv`; three animated demos written by `scripts/make_demos.py` (TED inversion at equal Dt, masked implant under anneal in 2D, solver start-up) (D-28).
 - `DECISIONS.md` (D-1 to D-26), `CITATION.cff`, this changelog.
 
 ### Changed
 - Layout (D-27): the 13 legacy wrappers moved from the root to `scripts/legacy/` (same names, byte-identical output); the figure script to `scripts/make_figures.py`, its PNGs to `docs/figures/`. `pyproject.toml` is the only dependency list, with extras `plot`, `export`, `interactive`, `all` and `dev`.
+- Figures (D-28): one style shared with the oxidation repo, sentence-case titles, a footnote naming source, sets and module; renumbered in README order (fig01 to fig16); figure 09 draws the four named diffusivity sets, figure 16 the Caughey-Thomas and Masetti mobilities. The V5 report goes to stdout, reads values below 1e-9 of a curve's peak as 0 and sums 2D meshes.
 - `figures.py` moved from the package to `figures/make_figures.py`; it starts from matplotlib's defaults with DejaVu Sans pinned, and the committed PNGs were regenerated with it (I9).
 - README: tests run with `pytest -q` instead of the shell loop; straggle comparison stated as straggle, not variance; the oxidation repo's `thermal_history.json` and this repo's `structure.h5` described as the only coupling (I9).
 - PROVENANCE: ICF edition and PDF identified by catalogue data; constants-mode table and a Register column on the open items; Fair 1981 boron and phosphorus statements relabelled (I9).
