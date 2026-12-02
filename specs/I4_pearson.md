@@ -1,6 +1,5 @@
 Milestone: I4
-Status: draft
-
+Status: accepted
 # profiles: Pearson types II and V added to I, III, IV, VI, VII
 
 ## Purpose
@@ -53,3 +52,11 @@ Add the two missing Pearson densities (Type II, Ashworth eq. 13; Type V, eq. 16)
 - T-I4-1: no Type II or Type V moment test vector and no round-trip tolerance in Vol I; ch06 rule: the spec cannot be accepted until the maintainer supplies them (or names the existing round-trip tolerance as the one to reuse).
 - T-I4-2: tolerance for deciding that (gamma^2, beta) lies on the Type V curve is not stated.
 - Gibbons universal kurtosis bias (+5.7 % to +7.7 %, two TRIM runs) stays an open item of Vol I ch03; not touched here.
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-14: settled; the Fig 3 moments are verified-image in the registry (VP1201b), so the Type I vector is `verified in print` (second-hand in this repo until cited by key and page).
+- T-I4-1 (D-8): Type II and Type V vectors are own constructions: Type II gamma = 0, beta = 2.5; Type V a point computed on the curve from gamma = 0.5. Round trip: numerically integrated mean, variance, skewness, kurtosis of the density match the inputs to relative 1e-6 (T7), unit area to 1e-8.
+- T-I4-2: a point is on the Type V curve when |b1^2 - 4 b0 b2| <= 1e-9 * max(b1^2, |4 b0 b2|) (T6-style identity, D-8).
+- Gibbons kurtosis bias: unchanged open item of Vol I ch03.

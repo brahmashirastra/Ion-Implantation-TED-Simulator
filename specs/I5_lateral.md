@@ -1,6 +1,5 @@
 Milestone: I5
-Status: draft
-
+Status: accepted
 # lateral: 2D masked implant with Furukawa-style erfc and typed lateral parameter
 
 ## Purpose
@@ -61,3 +60,13 @@ Add `lateral.py`: the separable 2D masked-implant model (depth profile times a l
 - T-I5-2: Hobler sigma_x at z'=1: B 100 = 90, P 50 = 23.5, P 100 = 40.1, As 100 = 17.5 nm; Hobler Rp(100 keV): B 0.313, P 0.129, As 0.0676 um (appB tab:b-ted, "own calc on transcribed coefficients", no script, second reader pending). Not benchmarks until a script and a second reading exist; Tables 3, 4, 6 not copied.
 - T-I5-3: tolerance for the decades row not stated.
 - The 31 nm "dR_perp" of the blueprint has no source; it is not a parameter of this spec, only the flagged placeholder input of the F9 figure.
+
+## Acceptance (2026-12-02)
+Status set to accepted by Claude under the maintainer's delegation, 2026-12-02 (the maintainer asked for open items to be resolved on judgement from the plan's research). Basis: every benchmark row now has a source or a named own-calculation script, and each open item above is resolved as listed here. Tolerances: rows marked TBD, not stated or blank take the class in `specs/README.md` (Tolerance classes, from tcad-plan `notes/TOLERANCES.md`); stated tolerances are unchanged.
+
+- C-13 and C-41: settled (D-5). The Gibbons lateral column is 1.425-1.430 x Furukawa <dX> for P at 40, 60, 100 keV (sqrt 2 within 1.1 %; gibbons1975_si_sheets p24 read from the page image 2026-12-02), so Gibbons gives the radial dR_perp; the Cartesian sigma in the erfc is dR_perp/sqrt(2) (Furukawa p.142). Default lateral source: Gibbons column / sqrt(2); Hobler is a named alternative only after a second reading of its Tables 3, 4, 6 (not part of I5 acceptance).
+- C-42: SRIM lateral numbers not used.
+- T-I5-1: Furukawa interpolation is linear between table energies with refusal outside them; own calculation tcad-plan `figures/src/lateral_spread.py` gives 21.2 nm (x sqrt2 30.0 nm); tolerance T2.
+- T-I5-2: Hobler numbers stay a printed cross-check (second-hand coefficients), not asserted.
+- T-I5-3: decades row T2.
+- The 31 nm blueprint value is Gibbons' radial 30.4 nm; it is never used as a Cartesian sigma.
