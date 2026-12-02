@@ -79,7 +79,7 @@ Notes
 
 | milestone | file | status | open items |
 | --- | --- | --- | --- |
-| I1 | `I1_package_pytest.md` | accepted | 0 (resolved 2026-12-02) |
+| I1 | `I1_package_pytest.md` | implemented | 0 (resolved 2026-12-02) |
 | I2 | `I2_constants_modes.md` | accepted | 0 (resolved 2026-12-02) |
 | I3 | `I3_diffusivity_sets.md` | accepted | 0 (resolved 2026-12-02) |
 | I4 | `I4_pearson.md` | accepted | 0 (resolved 2026-12-02) |

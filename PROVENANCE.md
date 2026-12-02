@@ -5,6 +5,12 @@ source. Where the model needs a value that no source supplies, that is
 said here and no code uses it; the model falls back to something
 simpler instead.
 
+Module names below (`moments.py`, `range_tables.py`, ...) are files in
+`src/implant_diffusion/` since milestone I1; the top-level files of the
+same names are thin wrappers. Self-test "test n" means numbered check n
+of the module's `_selftest`, run by `tests/test_<module>.py` as
+`test_<module>_check_<n>`.
+
 Unqualified equation, table, figure and section numbers cite Plummer
 and Griffin, *Integrated Circuit Fabrication: Science and Technology*
 (ICF), chapters 7 and 8.
@@ -13,7 +19,7 @@ and Griffin, *Integrated Circuit Fabrication: Science and Technology*
 
 | Convention | Basis |
 | --- | --- |
-| Boltzmann constant 8.617e-5 eV/K; kelvin as Celsius plus 273 | The book's own arithmetic: the Table 7.3 example writes k(1000 + 273). Computed values land about one percent under printed examples; self-tests allow 2.5 percent. |
+| Boltzmann constant 8.617e-5 eV/K (`K_B_EV`); kelvin as Celsius plus 273 (`KELVIN_OFFSET_BOOK`, diffusivity.py) | The book's own arithmetic: the Table 7.3 example writes k(1000 + 273). Computed values land about one percent under printed examples; self-tests allow 2.5 percent. |
 | Depth in um on grids; factor 1e-4 converts to cm at integrals and diffusion | Checked by dose round trips in every module that integrates. |
 | numpy 2.x required | The code uses np.trapezoid. scipy appears only in the extrinsic.py self-test, as the reference erfc for eq 7.26. |
 | Interpolation is log-log inside tabulated ranges; extrapolation refused | Keeps every returned value between printed table entries. |

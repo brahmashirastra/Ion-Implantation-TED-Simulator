@@ -82,3 +82,18 @@ Options: A one version; B 3.10-3.13.
 Chosen: B. Design choice.
 Consequence: `.github/workflows/ci.yml`.
 Register: none.
+
+## D-10 implant: I1 layout keeps the 14 module names; checks ported through the legacy self-test
+Context: I1. The spec's Interface names the Vol I ch03 module map (`range_tables.py` split into `ranges.py` + `data/*.yaml`, `profiles/` subpackage, `figures/`), while I1's benchmark is "no behaviour change" and the spec forbids new values. The legacy self-tests are linear blocks whose checks share state, so one pytest function per check needs either copying setup code into each test or another mechanism.
+Options: A full Vol I module map now; B keep the 14 module names in `src/implant_diffusion/`, defer the split (task instruction for I1). For the tests: A copy each check with its setup into its own pytest function; B keep each `__main__` block, unchanged in content, as `_selftest(check)` with a `check("<n>")` marker at each numbered check, run it once per session and report one pytest function per check (`tests/selftest_harness.py`).
+Chosen: B and B. Design choice. The module map split moves data out of code (range tables to YAML) and is left to the milestone that next changes each module; the marker port keeps every assertion and tolerance in one place, textually unchanged, so nothing can drift between a copy and the legacy script. Legacy stdout is byte-identical before and after the move for all 13 scripts.
+Consequence: 129 test functions `test_<module>_check_<n>` (counts written against the code in `tests/test_port_parity.py`); top-level `<module>.py` wrappers run the self-test as before; `figures.OUT` defaults to `./figures` under the working directory and the top-level `figures.py` sets the repo folder. One comment corrected: electrical.py's second "Test 7" comment is check 5 (it prints "(5)").
+Register: none.
+
+## D-11 implant: the V1 hygiene test until the I2 constants module exists
+Context: I1 benchmark row "no parameter literal outside a registry". No registry module exists before I2.
+Options: A defer the test to I2; B define the registry for now as the module-level UPPER_CASE constants (each ledgered in PROVENANCE) and flag float literals with three or more significant digits elsewhere, outside `_selftest` and `figures.py`.
+Chosen: B. Design choice. The scan found the book kelvin offset `273.0` written inline three times (diffusivity.py x2, ted.py) and the Gibbons eq 4.6b coefficient 0.512. The offset is now the named constant `KELVIN_OFFSET_BOOK = 273.0` in diffusivity.py (same value, same arithmetic; I2 replaces it with the constants modes); 0.512 is listed in the test as an equation coefficient with its equation.
+Consequence: `tests/test_hygiene.py::test_no_parameter_literals_outside_registry`; no output changes.
+Register: C-10 (the offset stays the book's 273 until I2).
+

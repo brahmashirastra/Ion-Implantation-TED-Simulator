@@ -39,11 +39,19 @@ unsourced, and names the project boundary.
 
 ## Running
 
-Each module is a standalone script whose `__main__` block prints and
-asserts its own checks:
+The modules live in the package `implant_diffusion` (`src/implant_diffusion/`). Install and run the
+tests (each numbered self-test check is one pytest test):
 
 ```
-python3 diffusivity.py
+pip install -e .[dev]
+pytest -q
+```
+
+Each module still prints and asserts its own checks as a script; the
+top-level files are thin wrappers kept until milestone I9:
+
+```
+python3 diffusivity.py        # or: python3 -m implant_diffusion.diffusivity
 ```
 
 All thirteen:
@@ -62,6 +70,7 @@ Boltzmann. Tests allow 2.5 percent. Details in `PROVENANCE.md`.
 ## Figures
 
 ```
+pip install -e .[plot]
 python3 figures.py
 ```
 
@@ -131,9 +140,9 @@ choice.
 
 ## Requirements
 
-Python 3 and numpy 2.x, needed for `np.trapezoid`. Two optional
-packages: scipy, imported only by the `extrinsic.py` self-test as a
-reference erfc, and matplotlib, imported only by `figures.py`.
+Python 3.10 or later and numpy 2.x, needed for `np.trapezoid`; scipy,
+imported only by the `extrinsic.py` self-test as a reference erfc. Optional:
+matplotlib (`.[plot]`), imported only by `figures.py`; pytest and ruff (`.[dev]`).
 
 ## Scope
 

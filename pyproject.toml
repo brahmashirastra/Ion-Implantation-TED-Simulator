@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "implant-diffusion-sim"
+version = "2.0.0.dev0"
+description = "Ion implantation, diffusion and transient enhanced diffusion in silicon"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "scipy"]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".agent"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Lint debt carried over from the flat scripts; ignored rather than rewriting physics code in I1.
+"src/implant_diffusion/figures.py" = ["E501"]
+"src/implant_diffusion/extrinsic.py" = ["E501", "E731"]
+"src/implant_diffusion/masking.py" = ["E402", "E501", "F841"]

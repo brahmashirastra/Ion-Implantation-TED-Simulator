@@ -6,7 +6,9 @@
   "DECISIONS.md",
   "specs/*.md",
   ".agent/*.md",
-  "*.py"
+  "*.py",
+  "src/implant_diffusion/*.py",
+  "tests/*.py"
  ],
  "skip": [],
  "rule_files": [
