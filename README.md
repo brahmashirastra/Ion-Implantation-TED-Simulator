@@ -14,44 +14,26 @@ Boron at 10 keV and 5e13 cm⁻², annealed at 1000 °C and at 800 °C for times 
 Dt. The implant damage drives an interstitial supersaturation that is larger at the lower temperature, so the colder
 anneal moves the boron further (ICF figure 8.35). Sets: diffusivity `icf`, TED `icf`.
 
+## Try it in your browser
+
+**[Open the live demo](https://brahmashirastra.github.io/ion-implantation-ted-simulator/)** and move the sliders. The page runs this package itself in your browser, so there is
+nothing to install. The first visit takes a moment while Python loads; after that it comes from the cache. The
+[thermal oxidation repository](https://github.com/brahmashirastra/deal-grove-thermal-oxidation) has [its own live page](https://brahmashirastra.github.io/deal-grove-thermal-oxidation/).
+
 ## Install
 
 ```bash
-pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"
+pip install git+https://github.com/brahmashirastra/ion-implantation-ted-simulator
 ```
 
-That one command installs the library with numpy and scipy. The optional parts come as extras:
-
-- `plot` for the figures,
-- `interactive` for the slider notebooks,
-- `export` for writing `structure.h5`,
-- `dev` for all of these plus pytest and ruff.
-
-For example, `pip install "implant-diffusion-sim[plot,interactive] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`.
-From a checkout, use `pip install -e .`, or `pip install -e ".[dev]"` for everything. The package runs on Python 3.10
-to 3.13 (numpy 2.x).
-
-## Try it without installing
-
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_implant.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_implant.ipynb)
-`explore_implant.ipynb` covers as-implanted profiles, Pearson shapes and the implant at a mask edge.
-
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_anneal.ipynb)
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_anneal.ipynb)
-`explore_anneal.ipynb` covers the diffusivity sets, TED anneals, the solver start-up and sheet resistance.
-
-The sliders call plain functions in `implant_diffusion.interactive`, which also work without a notebook. They draw
-in the same Computer Modern style as the figures below, with matplotlib's own fonts, so they need no LaTeX.
+That installs the library with numpy and scipy. Figures also need `matplotlib`, the slider notebooks in
+`examples/notebooks/` need `matplotlib` and `ipywidgets`, and writing `structure.h5` needs `h5py`. From a checkout,
+`pip install -e ".[dev]"` installs all of them plus pytest and ruff. The package runs on Python 3.10 to 3.13
+(numpy 2.x).
 
 ## Quick start
 
-```bash
-pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"
-```
-
-Add `[plot]` for figures (`pip install "implant-diffusion-sim[plot] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`),
-or `[interactive]` for the notebooks. This example implants boron and anneals it twice, first hot and short, then
+Once installed, this example implants boron and anneals it twice, first hot and short, then
 cold and long:
 
 ```python
@@ -377,6 +359,8 @@ src/implant_diffusion/solvers/         the finite-volume solver
 examples/                    YAML recipes (Fig. 8.35 pair); notebooks/explore_implant.ipynb, explore_anneal.ipynb
 scripts/make_figures.py      every figure in docs/figures/ and the V5 text report
 scripts/make_demos.py        the three GIFs in docs/figures/
+scripts/make_site.py         settings of the live slider page (site/panels.json)
+site/                        the live slider page, published to GitHub Pages by .github/workflows/pages.yml
 scripts/data/                sourced numbers plotted but not computed (Stolk's printed supersaturations)
 scripts/legacy/              the 13 v1 module scripts, same output as before
 docs/                        models.md, parameter_sets.md, figures/
@@ -419,7 +403,7 @@ Each module still prints and asserts its own checks when run as a script: `pytho
 records every choice a source left open and is append-only. [`specs/`](specs/) holds the milestone specs the code
 implements.
 
-The suite has three repositories, planned in the suite's plan (Vol I): an oxidation repository, this one and a device
+The suite has three repositories, planned in the suite's plan (Vol I): an [oxidation repository](https://github.com/brahmashirastra/deal-grove-thermal-oxidation), this one and a device
 repository. They never import each other. The oxidation repository's `thermal_history.json` supplies the growth rate
 and OED supersaturation that this one accepts as numbers. This repository writes `structure.h5` with its JSON
 sidecar (grid, each dopant, net doping, the sets used and every warning), and the device repository reads it.

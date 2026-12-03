@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "implant-diffusion-sim"
-version = "2.0.0.dev0"
+version = "2.0.0"
 description = "Ion implantation, diffusion and transient enhanced diffusion in silicon"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -30,7 +30,7 @@ all = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8"]
 dev = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8", "pytest", "ruff", "pyyaml"]
 
 [project.urls]
-Homepage = "https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator"
+Homepage = "https://github.com/brahmashirastra/ion-implantation-ted-simulator"
 
 [tool.setuptools.packages.find]
 where = ["src"]

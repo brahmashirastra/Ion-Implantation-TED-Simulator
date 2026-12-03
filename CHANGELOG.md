@@ -1,10 +1,13 @@
 # Changelog
 
-All notable changes to this project, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout. Package versions follow MAJOR.MINOR.PATCH; no release has been tagged for 2.0 yet. The structure-file schema version is separate from the package version and is stored in the file (1.0 for 1D, 1.1 for 2D).
+All notable changes to this project, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) layout. Package versions follow MAJOR.MINOR.PATCH; 2.0.0 is the first tagged release. The structure-file schema version is separate from the package version and is stored in the file (1.0 for 1D, 1.1 for 2D).
 
-## [Unreleased] - 2.0.0.dev0
+## [Unreleased]
+
+## [2.0.0] - 2026-12-03
 
 ### Added
+- A live slider page on GitHub Pages (https://brahmashirastra.github.io/ion-implantation-ted-simulator/): `site/` runs the package in the browser with Pyodide, built by `scripts/make_site.py` and `.github/workflows/pages.yml`; README links to it in place of the Colab and Binder buttons.
 - Package `implant_diffusion` in `src/` with `pyproject.toml`, ruff, pytest and a CI matrix (Python 3.10 to 3.13); each module's numbered self-test checks run as pytest tests, one test per check (I1).
 - Locked constants with explicit modes: `exact` (default, CODATA 2022 k_B, T + 273.15) and `book_examples` (the ICF worked-example arithmetic); the mode is printed on every run (I2).
 - Named diffusivity sets `icf` (default), `fair1981`, `fahey1989_suprem` and the `haddara2000` boron overlay; terms from two sets are never combined (I3).

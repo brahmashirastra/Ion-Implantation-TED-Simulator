@@ -32,5 +32,5 @@ def test_changelog_and_citation():
         assert m in changelog
     cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
     assert "cff-version:" in cff
-    assert 'name: "Ion-Implantation-TED-Simulator contributors"' in cff
+    assert 'name: "ion-implantation-ted-simulator contributors"' in cff
     assert "given-names" not in cff and "family-names" not in cff
