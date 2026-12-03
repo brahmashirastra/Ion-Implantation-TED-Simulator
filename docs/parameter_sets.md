@@ -1,9 +1,10 @@
 # Named parameter sets
 
-Every model that has more than one source takes a named set, selected by one string. Terms from two sets are never
-combined in one run, and a set used outside the range its source covers is refused, not extrapolated. The name of the
-set is printed with every self-test and recorded in the `structure.h5` sidecar. Sources are given by bibliography key; page numbers for every
-value are in [`PROVENANCE.md`](../PROVENANCE.md); the choices between sets are in [`DECISIONS.md`](../DECISIONS.md).
+Every model with more than one source takes a named set, selected by one string. The code never combines terms from
+two sets in one run, and it refuses a set outside the range its source covers. Every self-test prints the set name,
+and the `structure.h5` sidecar records it. Sources go by their bibliography keys.
+[`PROVENANCE.md`](../PROVENANCE.md) has the page number of every value, and [`DECISIONS.md`](../DECISIONS.md) the
+choices between sets.
 
 ## Range and straggle (`range_tables.py`)
 

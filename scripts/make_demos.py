@@ -3,7 +3,8 @@ scripts/make_demos.py
 
 Writes the three animated demos of the Vol I ch03 figure-and-demo plan into docs/figures/ as GIFs (matplotlib's
 PillowWriter; Pillow comes with matplotlib). Every frame is computed by the package `implant_diffusion`; the
-style is the one of scripts/make_figures.py.
+journal style is the one of scripts/make_figures.py (implant_diffusion.paperstyle, D-30): no title and no
+footnote in the frame, only a small label giving the time. The README caption names sources and sets.
 
   demo_ted_inversion.gif     boron 10 keV, 5e13 cm^-2 annealed at 1000 C and at 800 C for times that give both
                              anneals the same ordinary (intrinsic) Dt at every frame; with TED the colder anneal
@@ -28,7 +29,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import make_figures as mf  # noqa: E402  (sets the shared style; adds src/ and tests/ to the path)
+import make_figures as mf  # noqa: E402  (applies the journal style; adds src/ and tests/ to the path)
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.animation import FuncAnimation, PillowWriter  # noqa: E402
 
@@ -40,8 +41,8 @@ from implant_diffusion.solvers import Grid, diffuse_fvm  # noqa: E402
 from implant_diffusion.ted_anneal import anneal_with_ted  # noqa: E402
 
 OUT = mf.OUT
-SIZE = (6.4, 3.8)
-DPI = 85
+SIZE = (mf.ps.ONEHALF, 3.0)
+DPI = 110           # GIFs stay under 1 MB
 FPS = 12
 HOLD = 12            # frames the last picture is held before the loop restarts
 
@@ -54,10 +55,6 @@ def _write(fig, update, n_frames, name):
     plt.close(fig)
     print(f"saved {name} ({os.path.getsize(path) / 1e3:.0f} kB, {n_frames} frames)")
     return path
-
-
-def _foot(fig, text):
-    fig.text(0.01, 0.01, text, fontsize=6.5, color=mf.FOOT_COLOR, ha="left", va="bottom")
 
 
 # ---------------------------------------------------------------- 1 TED temperature inversion at equal ordinary Dt
@@ -76,33 +73,27 @@ def demo_ted_inversion(n_frames=60):
         runs.append((f, ch, ih, cc, ic))
 
     fig, ax = plt.subplots(figsize=SIZE)
-    ax.plot(x * 1e3, c0, color=mf.GREY, ls=":", label="as implanted, B 10 keV 5e13 cm$^{-2}$")
-    (l_hot,) = ax.plot([], [], color=mf.RED, label=f"{hot_c:.0f} °C")
-    (l_cold,) = ax.plot([], [], color=mf.BLUE, label=f"{cold_c:.0f} °C")
+    ax.plot(x * 1e3, c0, color=mf.GREY, ls=":", label="as implanted")
+    (l_hot,) = ax.plot([], [], color=mf.RED, ls="--", label=f"{hot_c:.0f} {mf.DEG}C")
+    (l_cold,) = ax.plot([], [], color=mf.BLUE, label=f"{cold_c:.0f} {mf.DEG}C")
     ax.set_yscale("log")
     ax.set_xlim(0, 400)
     ax.set_ylim(1e16, 1e19)
-    ax.set_xlabel("Depth (nm)")
-    ax.set_ylabel("Concentration (cm$^{-3}$)")
-    ax.legend(loc="upper right", fontsize=8)
-    info = ax.text(0.98, 0.62, "", transform=ax.transAxes, ha="right", va="top", fontsize=8,
-                   bbox=dict(facecolor="white", edgecolor="#d9d9d9", boxstyle="round,pad=0.3"))
-    ax.set_title("TED inversion at equal ordinary Dt")
-    _foot(fig, "ICF fig 8.47 box model; sets diffusivity icf, TED icf. Computed by ted_anneal.py.")
+    ax.set_xlabel(mf.DEPTH_NM)
+    ax.set_ylabel(mf.CONC)
+    ax.legend(loc="upper right")
+    info = ax.text(0.97, 0.6, "", transform=ax.transAxes, ha="right", va="top", fontsize=8)
 
     def update(k):
         f, ch, ih, cc, ic = runs[k]
         l_hot.set_data(x * 1e3, ch)
         l_cold.set_data(x * 1e3, cc)
-        tot_h = mf._e(ih["dt_enhanced_cm2"] + ih["dt_normal_cm2"])
-        tot_c = mf._e(ic["dt_enhanced_cm2"] + ic["dt_normal_cm2"])
-        info.set_text(f"{hot_c:.0f} °C for {f * t_hot_end:.2f} s: total Dt {tot_h} cm$^2$\n"
-                      f"{cold_c:.0f} °C for {f * t_cold_end:,.0f} s: total Dt {tot_c} cm$^2$\n"
-                      f"ordinary Dt of each: {mf._e(intrinsic_diffusivity(sp, hot_c) * f * t_hot_end)} cm$^2$")
+        info.set_text(f"$t = {f * t_hot_end:.2f}$ s at {hot_c:.0f} {mf.DEG}C\n"
+                      f"$t = {f * t_cold_end:.0f}$ s at {cold_c:.0f} {mf.DEG}C")
         return l_hot, l_cold, info
 
     update(len(runs) - 1)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.tight_layout(pad=0.4)
     return _write(fig, update, len(runs), "demo_ted_inversion.gif")
 
 
@@ -131,17 +122,14 @@ def demo_masked_anneal_2d(n_frames=60):
     xs, ys = gx.centres_um * 1e3, gy.centres_um * 1e3
     state = {"cf": ax.contourf(xs, ys, fields[0], levels=levels, cmap="Blues", extend="both")}
     cbar = fig.colorbar(state["cf"], ax=ax, pad=0.02)
-    cbar.set_label("log$_{10}$ C (cm$^{-3}$)")
+    cbar.set_label("$\\log_{10} C$, $C$ in cm$^{-3}$")
     ax.axvspan(xs[0], 0.0, ymax=0.03, color="black")
-    ax.text(-390, 12, "mask (x < 0)", fontsize=8, color="black", va="top")
+    ax.text(-390, 16, "mask", fontsize=8, color="black", va="top")
     ax.set_xlim(-400, 400)
     ax.set_ylim(400, 0)
-    ax.set_xlabel("Lateral position x (nm)")
-    ax.set_ylabel("Depth y (nm)")
-    ax.grid(False)
-    title = ax.set_title("")
-    _foot(fig, f"P {energy:.0f} keV 1e15 cm$^{{-2}}$ (Table 8.1); lateral gibbons1975, $\\sigma_x$ "
-               f"{linfo['sigma_x_um'] * 1e3:.1f} nm; D icf. Red: 1e17 cm$^{{-3}}$. lateral.py, solvers/fvm.py.")
+    ax.set_xlabel("Lateral position $x$ (nm)")
+    ax.set_ylabel("Depth $y$ (nm)")
+    stamp = ax.text(0.97, 0.06, "", transform=ax.transAxes, ha="right", va="bottom", fontsize=8)
 
     def update(k):
         for coll in list(ax.collections):
@@ -150,11 +138,11 @@ def demo_masked_anneal_2d(n_frames=60):
         state["cf"] = ax.contourf(xs, ys, fields[k], levels=levels, cmap="Blues", extend="both")
         line = ax.contour(xs, ys, fields[k], levels=[17.0], colors=[mf.RED], linewidths=1.2)
         line._demo = True
-        title.set_text(f"Masked implant, {temp_c:.0f} °C anneal, t = {times[k] / 60:4.1f} min")
+        stamp.set_text(f"$t = {times[k] / 60:.1f}$ min")
         return ()
 
     update(len(fields) - 1)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.tight_layout(pad=0.4)
     return _write(fig, update, len(fields), "demo_masked_anneal_2d.gif")
 
 
@@ -178,28 +166,27 @@ def demo_solver_startup(n_frames=48):
 
     xc = grid.centres_um
     fig, ax = plt.subplots(figsize=SIZE)
-    (l_ex,) = ax.plot([], [], color=mf.GREY, lw=3.0, alpha=0.55, label="exact semi-discrete")
-    (l_cn,) = ax.plot([], [], color=mf.RED, marker=".", ms=3, label="none (plain Crank-Nicolson)")
-    (l_be,) = ax.plot([], [], color=mf.BLUE, marker=".", ms=3, label="giles4 (default start-up)")
-    ax.axhline(0.0, color="black", lw=0.7)
+    (l_ex,) = ax.plot([], [], color=mf.GREY, lw=2.4, alpha=0.5, label="exact semi-discrete")
+    (l_cn,) = ax.plot([], [], color=mf.RED, marker=".", markersize=2.5, label=f"{mf.SN('none')}, Crank-Nicolson")
+    (l_be,) = ax.plot([], [], color=mf.BLUE, ls="-.", marker=".", markersize=2.5, label=f"{mf.SN('giles4')} start-up")
+    ax.axhline(0.0, color="black", lw=0.6)
     ax.set_xlim(-0.1, 0.1)
     ax.set_ylim(-0.15, 1.05)
-    ax.set_xlabel("Position (arb.)")
-    ax.set_ylabel("C / C$_0$")
-    ax.legend(loc="upper right", fontsize=8)
-    title = ax.set_title("")
-    _foot(fig, "Vol I ch03 F8 problem: graded grid, 78 cells, D = 1, step T/4. giles2006 start-up. solvers/fvm.py.")
+    ax.set_xlabel("Position $x$ (arb. units)")
+    ax.set_ylabel("Normalized concentration $C/C_0$")
+    ax.legend(loc="upper right", fontsize=7)
+    stamp = ax.text(0.03, 0.95, "", transform=ax.transAxes, ha="left", va="top", fontsize=8)
 
     def update(i):
         k, exact, cn, be = frames[i]
         l_ex.set_data(xc, exact)
         l_cn.set_data(xc, cn)
         l_be.set_data(xc, be)
-        title.set_text(f"Sharp box, step {k}: min C {cn.min():+.3f} (none), {max(be.min(), 0.0):+.3f} (giles4)")
+        stamp.set_text(f"step $k = {k}$")
         return l_ex, l_cn, l_be
 
     update(len(frames) - 1)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.tight_layout(pad=0.4)
     return _write(fig, update, len(frames), "demo_solver_startup.gif")
 
 

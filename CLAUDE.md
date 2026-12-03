@@ -1,5 +1,5 @@
 # Agent guide: implant and diffusion repo
-Today: ion implantation, diffusion and TED simulator, package `implant_diffusion` in `src/implant_diffusion/` (milestone I1: 14 modules, 13 self-test modules ported to pytest; distribution `implant-diffusion-sim`). Legacy wrappers of the 13 self-test modules live in `scripts/legacy/` (same names and output); figures come from `scripts/make_figures.py` and `scripts/make_demos.py` into `docs/figures/` (D-27, D-28); notebook plot functions live in `interactive.py`, notebooks in `examples/notebooks/` (D-29). Do not rename the repo.
+Today: ion implantation, diffusion and TED simulator, package `implant_diffusion` in `src/implant_diffusion/` (milestone I1: 14 modules, 13 self-test modules ported to pytest; distribution `implant-diffusion-sim`). Legacy wrappers of the 13 self-test modules live in `scripts/legacy/` (same names and output); figures (PDF and PNG, journal style from `paperstyle.py`, D-30) come from `scripts/make_figures.py` and `scripts/make_demos.py` into `docs/figures/` (D-27, D-28); notebook plot functions live in `interactive.py`, notebooks in `examples/notebooks/` (D-29). Do not rename the repo.
 
 Scope boundary
 - No imports between suite repos (oxidation, implant, device); each runs standalone.

@@ -21,6 +21,7 @@ All notable changes to this project, in the [Keep a Changelog](https://keepachan
 - `DECISIONS.md` (D-1 to D-29), `CITATION.cff`, this changelog.
 
 ### Changed
+- Figures (D-30): journal style in Computer Modern from the shared `implant_diffusion.paperstyle` module (LaTeX when installed, matplotlib's Computer Modern otherwise), no titles or footnotes inside figures, captions in the README, every figure as PDF and PNG; the V5 report has caption and source lines instead of titles; the notebook plot functions use the same style without LaTeX; README and caption text rewritten.
 - Layout (D-27): the 13 legacy wrappers moved from the root to `scripts/legacy/` (same names, byte-identical output); the figure script to `scripts/make_figures.py`, its PNGs to `docs/figures/`. `pyproject.toml` is the only dependency list, with extras `plot`, `export`, `interactive`, `all` and `dev`.
 - Figures (D-28): one style shared with the oxidation repo, sentence-case titles, a footnote naming source, sets and module; renumbered in README order (fig01 to fig16); figure 09 draws the four named diffusivity sets, figure 16 the Caughey-Thomas and Masetti mobilities. The V5 report goes to stdout, reads values below 1e-9 of a curve's peak as 0 and sums 2D meshes.
 - `figures.py` moved from the package to `figures/make_figures.py`; it starts from matplotlib's defaults with DejaVu Sans pinned, and the committed PNGs were regenerated with it (I9).

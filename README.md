@@ -1,18 +1,18 @@
 # Ion implantation, diffusion and TED in silicon (`implant-diffusion-sim`)
 
-A Python package that computes where implanted dopant lands in silicon, what damage it leaves, how it moves during an
-anneal, including transient enhanced diffusion (TED), and what the resulting junction measures electrically. It is
-built from Plummer and Griffin, *Integrated Circuit Fabrication* (ICF), chapters 7 and 8, with cited sources where
-those chapters stop. It is meant for students and engineers who want to see where each number comes from: every
-constant is traced to a table, equation or page in `PROVENANCE.md`, models with more than one source take a named
-parameter set, and the code refuses inputs outside the range its sources cover instead of extrapolating. It is the
-implant part of a three-repository process and device simulation suite.
+This Python package computes where implanted dopant comes to rest in silicon, how much damage it leaves, how it moves
+during an anneal, transient enhanced diffusion (TED) included, and what the finished junction measures electrically.
+The physics follows Plummer and Griffin, *Integrated Circuit Fabrication* (ICF), chapters 7 and 8, and cited sources
+take over where those chapters stop. The package is written for students and engineers who want to see where each
+number comes from. `PROVENANCE.md` traces every constant to a table, equation or page. A model with more than one
+source takes a named parameter set, and the code refuses an input outside the range its sources cover. The package
+is the implant part of a three-repository suite for process and device simulation.
 
 ![TED inversion: the colder anneal moves boron further](docs/figures/demo_ted_inversion.gif)
 
-*Boron, 10 keV, 5e13 cm⁻², annealed at 1000 °C and at 800 °C for times that give both the same ordinary Dt. The
-implant damage drives a supersaturation of interstitials that is larger at the lower temperature, so the colder anneal
-moves the boron further (ICF figure 8.35). Sets: diffusivity `icf`, TED `icf`.*
+Boron at 10 keV and 5e13 cm⁻², annealed at 1000 °C and at 800 °C for times that give both anneals the same ordinary
+Dt. The implant damage drives an interstitial supersaturation that is larger at the lower temperature, so the colder
+anneal moves the boron further (ICF figure 8.35). Sets: diffusivity `icf`, TED `icf`.
 
 ## Install
 
@@ -20,24 +20,29 @@ moves the boron further (ICF figure 8.35). Sets: diffusivity `icf`, TED `icf`.*
 pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"
 ```
 
-That is the whole install: numpy and scipy come with it. For figures add the `plot` extra, for the slider notebooks
-`interactive`, for writing `structure.h5` `export`
-(`pip install "implant-diffusion-sim[plot,interactive] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`).
-From a checkout: `pip install -e .`, or `pip install -e ".[dev]"` for everything plus pytest and ruff.
-Python 3.10 to 3.13 (numpy 2.x).
+That one command installs the library with numpy and scipy. The optional parts come as extras:
+
+- `plot` for the figures,
+- `interactive` for the slider notebooks,
+- `export` for writing `structure.h5`,
+- `dev` for all of these plus pytest and ruff.
+
+For example, `pip install "implant-diffusion-sim[plot,interactive] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`.
+From a checkout, use `pip install -e .`, or `pip install -e ".[dev]"` for everything. The package runs on Python 3.10
+to 3.13 (numpy 2.x).
 
 ## Try it without installing
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_implant.ipynb)
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_implant.ipynb)
-`explore_implant.ipynb`: as-implanted profiles, Pearson shapes, the implant at a mask edge.
+`explore_implant.ipynb` covers as-implanted profiles, Pearson shapes and the implant at a mask edge.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/brahmashirastra/Ion-Implantation-TED-Simulator/blob/main/examples/notebooks/explore_anneal.ipynb)
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/brahmashirastra/Ion-Implantation-TED-Simulator/main?labpath=examples%2Fnotebooks%2Fexplore_anneal.ipynb)
-`explore_anneal.ipynb`: diffusivity sets, TED anneals, the solver start-up, sheet resistance.
+`explore_anneal.ipynb` covers the diffusivity sets, TED anneals, the solver start-up and sheet resistance.
 
-The sliders call plain functions in `implant_diffusion.interactive`, which also work without a notebook. The links
-work once this branch is merged to `main`.
+The sliders call plain functions in `implant_diffusion.interactive`, which also work without a notebook. They draw
+in the same Computer Modern style as the figures below, with matplotlib's own fonts, so they need no LaTeX.
 
 ## Quick start
 
@@ -46,7 +51,8 @@ pip install "git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulat
 ```
 
 Add `[plot]` for figures (`pip install "implant-diffusion-sim[plot] @ git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"`),
-or `[interactive]` for the notebooks. Implant boron and anneal it hot and short, then cold and long:
+or `[interactive]` for the notebooks. This example implants boron and anneals it twice, first hot and short, then
+cold and long:
 
 ```python
 import numpy as np
@@ -66,7 +72,7 @@ for temp_c, time_s in ((1000.0, 10.0), (800.0, 120.0)):
 800 C, 120 s: S = 4750, C > 1e17 down to 192 nm
 ```
 
-Pick a named parameter set; a set used outside its range is refused, not extrapolated:
+Each model takes a named parameter set, and a set used outside its range is refused:
 
 ```python
 from implant_diffusion.diffusivity import intrinsic_diffusivity
@@ -92,7 +98,7 @@ refused: set 'haddara2000' covers boron from 850 to 1000 C only; 1100 C is refus
 refused: boron: 5.0 keV is outside the valid range table span.
 ```
 
-Check the hand-off file for the device repository, write it, and draw a figure:
+The last example checks the hand-off file for the device repository, writes it and draws a figure:
 
 ```python
 import numpy as np
@@ -120,16 +126,18 @@ interactive.ted_anneal().savefig("ted.png")     # needs the [plot] extra
 
 ## Models
 
-Longer notes, every module with the printed numbers it reproduces, scope and known limits:
-[`docs/models.md`](docs/models.md). Every named set with its source and range:
-[`docs/parameter_sets.md`](docs/parameter_sets.md). All figures are made by `scripts/make_figures.py` and the GIFs by
-`scripts/make_demos.py`; the footnote under each figure names the source, the sets plotted and the module that
-computed them. Units: um and s in the public API, concentrations in cm⁻³, doses in cm⁻².
+[`docs/models.md`](docs/models.md) has the longer notes: every module, the printed numbers it reproduces, its scope
+and its known limits. [`docs/parameter_sets.md`](docs/parameter_sets.md) lists every named set with its source and
+range. `scripts/make_figures.py` makes all figures and `scripts/make_demos.py` the GIFs. The figures are set in
+Computer Modern like a journal figure, and each one exists as a PNG, shown here, and as a PDF. The caption under each
+figure names the source, the sets plotted and the module that computed them. The public API works in um and s, with
+concentrations in cm⁻³ and doses in cm⁻².
 
 ### Implant profiles
 
-Gaussian profiles from ICF Table 8.1 range and straggle (eq 8.9); Pearson types I to VII by the Ashworth criteria;
-skewed profiles from the three Gibbons moments (joined half-Gaussian and Edgeworth); local TRIM runs below 10 keV.
+Gaussian profiles use the range and straggle of ICF Table 8.1 (eq 8.9). Pearson types I to VII follow the Ashworth
+criteria. Skewed profiles come from the three Gibbons moments, either as a joined half-Gaussian or as an Edgeworth
+series, and local TRIM runs cover energies below 10 keV.
 
 | set or builder | source | range | default? |
 |---|---|---|---|
@@ -139,28 +147,49 @@ skewed profiles from the three Gibbons moments (joined half-Gaussian and Edgewor
 | local TRIM runs (`trim_range_statistics`) | local SRIM-2008 runs | 0.5-100 keV, B, P, As | |
 
 ![Four species at 100 keV](docs/figures/fig01_implant_profiles.png)
-*B, P, As and Sb at 100 keV, 1e15 cm⁻², from Table 8.1. Boron goes deepest and phosphorus next. Table 8.1 puts antimony slightly deeper than arsenic, the species where it disagrees most with other tables (see PROVENANCE).*
+
+**Figure 1.** Gaussian profiles of B, P, As and Sb implanted at 100 keV and 1e15 cm⁻², with range and straggle from
+ICF Table 8.1 (set `icf_table_8_1`, eq 8.9; `range_tables.py`, `profiles.py`). Boron goes deepest (Rp 296 nm) and
+phosphorus next (127 nm). Table 8.1 puts antimony (77 nm) slightly deeper than arsenic (69 nm), the species where it
+disagrees most with other tables (see PROVENANCE). [PDF](docs/figures/fig01_implant_profiles.pdf)
 
 ![Pearson classification plane](docs/figures/fig02_pearson_plane.png)
-*Left: the skewness-kurtosis plane as `classify_pearson_type` divides it, with the Type II and Type V regions, the
-bell-shape floor and the four Ashworth anchors. Right: a Type II and a Type V profile built against their Gaussian.*
+
+**Figure 2.** (a) The skewness-kurtosis plane as `classify_pearson_type` divides it, with the Type II and Type V
+regions, the Type III line, the bell-shape floor (dotted) and the four Ashworth anchors (open circles). Criteria and
+anchor moments come from Ashworth, Oven and Mundin 1990 (eqs 10, 13 and 16, and its figure captions). (b) A Type II
+profile (γ 0, β 2.5) and a Type V profile (γ 0.5) built at Rp 800 nm against the Gaussian of the same range and
+straggle. The Type II and V moments are own-construction vectors (D-8). Computed by `profiles.py` and
+`range_tables.py`. [PDF](docs/figures/fig02_pearson_plane.pdf)
 
 ![Ashworth anchors](docs/figures/fig03_pearson_anchors.png)
-*Each of the four Ashworth anchor implants built through the Pearson type its moments select, against the Gaussian
-of the same range and straggle.*
+
+**Figure 3.** The four Ashworth anchor implants at 1e15 cm⁻², each built through the Pearson type its moments select
+(solid) against the Gaussian of the same range and straggle (dashed): (a) As at 100 keV and 45°, (b) As at 100 keV
+and 0°, (c) B at 40 keV and 45°, (d) B at 40 keV and 0°. The four moments of each anchor are those printed in the
+Ashworth, Oven and Mundin figure captions. Computed by `profiles.py` and `range_tables.py`.
+[PDF](docs/figures/fig03_pearson_anchors.pdf)
 
 ![Three-moment constructions](docs/figures/fig04_three_moment_paths.png)
-*Boron from three Gibbons moments: both the joined half-Gaussian and the Edgeworth series apply at 40 keV; at higher
-energy the Edgeworth series is refused once the skewness passes 1.20 (200 keV is not drawn).*
+
+**Figure 4.** Boron profiles from three Gibbons moments (Gibbons, Johnson and Mylroie, *Projected Range Statistics*,
+section 4.3, eqs 4.7 to 4.11). (a) At 40 keV the joined half-Gaussian and the Edgeworth series both apply. (b) At 90
+and 100 keV only the Edgeworth series remains. At 200 keV the skewness passes 1.20, the package refuses the series,
+and that curve is not drawn. Computed by `profiles.py` and `range_tables.py`.
+[PDF](docs/figures/fig04_three_moment_paths.pdf)
 
 ![Local TRIM runs](docs/figures/fig05_trim_measurements.png)
-*Left: Table 8.1 extrapolated below its 10 keV floor misses the local TRIM runs. Right: the Gibbons kurtosis
-expression (via Ryssel eq 11) reads 5.7 % and 7.7 % high against the two runs that measured it.*
+
+**Figure 5.** Local TRIM runs (SRIM-2008, conditions in `range_tables.py`) as a check on the tables. (a) Table 8.1,
+extrapolated below its 10 keV floor by a log-log fit to its four lowest entries, divided by the TRIM range and
+straggle of B, P and As; the extrapolation misses the runs. (b) The Gibbons kurtosis expression (via Ryssel eq 11)
+reads 5.7 % and 7.7 % high against the two runs that measured the kurtosis. Computed by `range_tables.py` and
+`profiles.py`. [PDF](docs/figures/fig05_trim_measurements.pdf)
 
 ### Masking and lateral straggle
 
-Mask thickness and transmitted dose (ICF eqs 8.15-8.21); two-dimensional implants at a mask edge or opening as the
-depth profile times an erfc lateral factor, with the lateral straggle from a named source.
+Mask thickness and transmitted dose follow ICF eqs 8.15-8.21. A two-dimensional implant at a mask edge or opening is
+the depth profile times an erfc lateral factor, with the lateral straggle taken from a named source.
 
 | set | source | range | default? |
 |---|---|---|---|
@@ -170,29 +199,43 @@ depth profile times an erfc lateral factor, with the lateral straggle from a nam
 | `placeholder` | none: a caller value, flagged in every output | | |
 
 ![Masking](docs/figures/fig06_masking.png)
-*Left: arsenic through a gate mask sized by eq 8.16; at 80 keV 2.1e13 cm⁻² passes the mask, at 50 keV 3.1e9 cm⁻².
-Right: phosphorus at 50 keV around an opaque edge, contours of C/C_peak, lateral set `gibbons1975`.*
+
+**Figure 6.** (a) Arsenic through a gate mask sized by eq 8.16 (shaded); at 80 keV 2.1e13 cm⁻² passes the mask, at
+50 keV 3.1e9 cm⁻² (eq 8.19). (b) Phosphorus at 50 keV around an opaque edge, with the mask over x < 0: contours of
+C/C_peak, lateral set `gibbons1975` (dR_perp / sqrt 2, D-5) and the Furukawa erfc model. Source: ICF eqs 8.15-8.21
+and Table 8.1. Computed by `masking.py`, `lateral.py` and `range_tables.py`.
+[PDF](docs/figures/fig06_masking.pdf)
 
 ![Lateral sources](docs/figures/fig07_lateral_sources.png)
-*Phosphorus at 50 keV: the lateral cut from each source (`gibbons1975` 21.5 nm, `furukawa1972` 21.2 nm, `hobler1987`
-23.5 nm at z = Rp) and the depth dependence only Hobler's fit has.*
+
+**Figure 7.** Lateral straggle sources for phosphorus at 50 keV. (a) The lateral factor under a single mask edge
+(eq 1), the same at any depth, from `gibbons1975` (21.5 nm), `furukawa1972` (21.2 nm) and `hobler1987` (23.5 nm at
+z = Rp). (b) The lateral sigma each source supplies against depth; only Hobler's fit has a depth dependence. Sources:
+the Gibbons sheets (dR_perp, default, D-5), Furukawa Table I(a) with linear interpolation, and Hobler eq 10 with
+second-hand coefficients (C-41). Computed by `lateral.py`. [PDF](docs/figures/fig07_lateral_sources.pdf)
 
 ![Masked implant under anneal](docs/figures/demo_masked_anneal_2d.gif)
-*The masked phosphorus implant spreading under an inert anneal at 1000 °C (diffusivity set `icf`), computed as the
-exact product of two one-dimensional finite-volume solutions.*
+
+The masked phosphorus implant spreads under an inert anneal at 1000 °C (diffusivity set `icf`). The two-dimensional
+solution is the exact product of two one-dimensional finite-volume solutions, and the label gives the anneal time.
 
 ### Damage
 
-Kinchin-Pease displacements (eq 8.32), the amorphization threshold (eq 8.34) and the stopping time (eq 8.33).
+The damage module computes Kinchin-Pease displacements (eq 8.32), the amorphization threshold (eq 8.34) and the
+stopping time (eq 8.33).
 
 ![Damage](docs/figures/fig08_damage.png)
-*Left: the dose that amorphizes silicon at 100 keV, 3.4e15 cm⁻² for boron, 1.3e14 for phosphorus, 3.5e13 for
-arsenic, against the 5e13 cm⁻² of the section 8.9 example. Right: the stopping time against the later timescales.*
+
+**Figure 8.** (a) The dose that amorphizes silicon at 100 keV, 3.4e15 cm⁻² for boron, 1.3e14 for phosphorus and
+3.5e13 for arsenic (eq 8.34), against the 5e13 cm⁻² of the section 8.9 example (dashed). (b) The stopping time of
+eq 8.33 at 10, 100 and 200 keV against the cascade recombination and anneal timescales of section 8.8. Nuclear
+stopping comes from the Gibbons sheets at 100 keV (boron taken as 1/25 of phosphorus, the order the text states) and
+the ranges from ICF Table 8.1. Computed by `damage.py`. [PDF](docs/figures/fig08_damage.pdf)
 
 ### Diffusion
 
-Intrinsic and concentration-dependent diffusivity (ICF eqs 7.43-7.46) from one named set; predeposition and drive-in;
-field-enhanced diffusion; explicit and finite-volume solvers.
+Intrinsic and concentration-dependent diffusivity (ICF eqs 7.43-7.46) come from one named set at a time. The module
+also has predeposition and drive-in, field-enhanced diffusion, and explicit and finite-volume solvers.
 
 | set | source | range | default? |
 |---|---|---|---|
@@ -202,19 +245,29 @@ field-enhanced diffusion; explicit and finite-volume solvers.
 | `haddara2000` | Haddara 2000, eq 4 | boron, 850-1000 °C | |
 
 ![Diffusivity sets](docs/figures/fig09_diffusivity_sets.png)
-*Intrinsic D of boron, phosphorus, arsenic and antimony from each named set, never mixed; `haddara2000` is drawn
-only over its 850-1000 °C range.*
+
+**Figure 9.** Intrinsic diffusivity of (a) boron, (b) phosphorus, (c) arsenic and (d) antimony from each named set,
+never mixed (eq 7.45, constants mode `exact`). The sets are `icf` from ICF Table 7.3 (default),
+`fair1981` from Fair 1981 Tables 7.2-7.3, `fahey1989_suprem` from Fahey et al. 1989 Table IV, and `haddara2000` from
+Haddara et al. 2000 eq 4. `haddara2000` has boron only and is drawn only over its 850 to 1000 °C range. Computed by
+`diffusivity.py`. [PDF](docs/figures/fig09_diffusivity_sets.pdf)
 
 ![Predeposition and drive-in](docs/figures/fig10_predep_drivein.png)
-*The ICF well-design example: an erfc predeposition, then a Gaussian drive-in to the junction.*
+
+**Figure 10.** The ICF well-design worked example (eqs 7.26-7.27). (a) An erfc predeposition at 950 °C for 5.5 s.
+(b) A Gaussian drive-in for 6.8 h at 1100 °C, down to the junction (filled circle) with the substrate doping.
+Computed by `predep.py`. [PDF](docs/figures/fig10_predep_drivein.pdf)
 
 ![Extrinsic diffusion](docs/figures/fig11_extrinsic.png)
-*At 1000 °C, set `icf`: the built-in field enhancement (eq 7.41) and concentration-dependent D (eqs 7.43-7.44)
-reshaping a profile.*
+
+**Figure 11.** Extrinsic diffusion at 1000 °C with diffusivity set `icf`, in the conditions of ICF figures 7.18-7.19.
+(a) A phosphorus box with and without the built-in field enhancement (eq 7.41). (b) A constant surface source with
+D constant, D ∝ n/ni and D ∝ (n/ni)² (eqs 7.43-7.44), which reshapes the profile. The D scale and the time in (b)
+are stated stand-ins. Computed by `extrinsic.py`. [PDF](docs/figures/fig11_extrinsic.pdf)
 
 ### Finite-volume solver
 
-Graded-grid Crank-Nicolson with a backward-Euler start-up, conserving dose to 1e-12.
+The solver is a graded-grid Crank-Nicolson scheme with a backward-Euler start-up, and it conserves dose to 1e-12.
 
 | start-up | source | default? |
 |---|---|---|
@@ -223,17 +276,23 @@ Graded-grid Crank-Nicolson with a backward-Euler start-up, conserving dose to 1e
 | `none` | plain Crank-Nicolson | |
 
 ![Solver start-up](docs/figures/fig12_solver_startup.png)
-*A sharp box on the graded Vol I test grid: plain Crank-Nicolson rings and goes negative after a few large steps;
-the backward-Euler start-ups damp it and keep second-order convergence.*
+
+**Figure 12.** A sharp box on the graded Vol I test grid (Fig F8 prototype: 78 cells, D = 1, T = 0.001; defined in
+`tests/fvm_reference.py`). (a) After 4 steps, plain Crank-Nicolson (`none`) rings, while `rannacher2` and `giles4`
+follow the exact semi-discrete solution. (b) The most negative value as steps of T/4 accumulate; only `none` goes
+negative. (c) The max-norm time error against the number of steps; the backward-Euler start-ups damp the ringing and
+keep second-order convergence. Computed by `solvers/fvm.py`. [PDF](docs/figures/fig12_solver_startup.pdf)
 
 ![Solver start-up demo](docs/figures/demo_solver_startup.gif)
-*The same box stepped with and without the start-up, against the exact semi-discrete solution.*
+
+The same box stepped with and without the start-up, against the exact semi-discrete solution.
 
 ### Transient enhanced diffusion
 
-The closed forms of ICF section 8.9: steady supersaturation (eq 8.43) and transient duration (eq 8.47), and an
-anneal that applies them to an implant (box model of figure 8.47, or the depth profile of figure 8.39). An externally
-supplied supersaturation, for example from oxidation, is accepted as a number.
+The TED module has the closed forms of ICF section 8.9, the steady supersaturation (eq 8.43) and the transient
+duration (eq 8.47), and an anneal that applies them to an implant, either with the box model of figure 8.47 or with
+the depth profile of figure 8.39. It also accepts a supersaturation supplied from outside, for example from
+oxidation, as a number.
 
 | set | source | range | default? |
 |---|---|---|---|
@@ -241,24 +300,37 @@ supplied supersaturation, for example from oxidation, is accepted as a number.
 | `stolk1997_E311` | Stolk 1997 eq 16 | refused on evaluation: the prefactor needs Gamma = exp(S_f/k), not held | |
 
 ![TED closed forms](docs/figures/fig13_ted_closed_forms.png)
-*Left: supersaturation from set `icf` with Stolk's printed model values (about 4000 at 800 °C, 400 at 1000 °C) and
-his experimental range at 1000 °C as marked points, not a curve. Right: the transient lasts 180 s at 800 °C and
-0.417 s at 1000 °C for phosphorus at 100 keV, 5e13 cm⁻².*
+
+**Figure 13.** The TED closed forms of ICF section 8.9 with set `icf` (default, C-29). (a) The supersaturation of
+eq 8.43, with the model values printed by Stolk et al. (about 4000 at 800 °C and 400 at 1000 °C, open circles) and
+their experimental range at 1000 °C (bar). These printed numbers come from
+`scripts/data/stolk1997_supersaturation.csv`; the set `stolk1997_E311` is refused, so it has no curve. (b) The
+transient of eq 8.47 lasts 180 s at 800 °C and 0.417 s at 1000 °C for phosphorus at 100 keV, 5e13 cm⁻². Computed by
+`ted.py`. [PDF](docs/figures/fig13_ted_closed_forms.pdf)
 
 ![TED inversion](docs/figures/fig14_ted_inversion.png)
-*Boron 10 keV, 5e13 cm⁻²: 800 °C for 120 s carries the 1e17 cm⁻³ level deeper than 1000 °C for 10 s.*
+
+**Figure 14.** Boron at 10 keV and 5e13 cm⁻², annealed at 800 °C for 120 s and at 1000 °C for 10 s (diffusivity set
+`icf`, TED set `icf`). The colder anneal carries the 1e17 cm⁻³ level deeper (circles), as ICF figure 8.35 claims. The
+box model is that of ICF figure 8.47, and the implant is the repository's stated stand-in. Computed by
+`ted_anneal.py`. [PDF](docs/figures/fig14_ted_inversion.pdf)
 
 ### Segregation
 
-Dopant exchange across a Si/SiO2 interface (ICF eqs 7.47-7.50), static or advancing; the transport velocity h is a
-caller parameter, since no source here prints it.
+The segregation module exchanges dopant across a Si/SiO2 interface (ICF eqs 7.47-7.50), static or advancing. The
+transport velocity h is a caller parameter, since no source here prints it.
 
 ![Segregation](docs/figures/fig15_segregation.png)
-*Phosphorus piles up at an advancing interface while boron is drawn into the oxide; right, the boron lost against h.*
+
+**Figure 15.** Segregation at a Si/SiO2 interface (ICF eqs 7.47-7.50, the shape of figure 7.21; diffusivity set
+`icf`). (a) After 30 min of wet oxidation at 1000 °C, phosphorus piles up at the advancing interface while boron is
+drawn into the oxide. (b) The boron dose lost at a static interface against h, which no source prints. Computed by
+`segregation.py`. [PDF](docs/figures/fig15_segregation.pdf)
 
 ### Electrical readout
 
-Junction depth and sheet resistance (ICF eqs 7.1-7.4) with mobility from a named model.
+The electrical module gives junction depth and sheet resistance (ICF eqs 7.1-7.4), with the mobility from a named
+model.
 
 | model | source | range | default? |
 |---|---|---|---|
@@ -266,29 +338,39 @@ Junction depth and sheet resistance (ICF eqs 7.1-7.4) with mobility from a named
 | `masetti1983` | Masetti 1983 eqs 1, 4, Table I | warns above 1e20 cm⁻³ | |
 
 ![Electrical readout](docs/figures/fig16_electrical_readout.png)
-*Left: low-field mobility from both models. Right: the well-design boron well, 867 ohm/sq with `caughey_thomas1967`
-and 571 ohm/sq with `masetti1983`, against the 900 ohm/sq ICF prints.*
+
+**Figure 16.** (a) Low-field mobility from `caughey_thomas1967` (default; Caughey and Thomas 1967 eq 1, Table I,
+clamped at 1e20) and `masetti1983` (Masetti et al. 1983 eqs 1, 4, Table I). (b) The well-design boron well:
+867 ohm/sq with `caughey_thomas1967` and 571 ohm/sq with `masetti1983`, against the 900 ohm/sq that
+ICF prints (eqs 7.1-7.4). Computed by `electrical.py` and `predep.py`.
+[PDF](docs/figures/fig16_electrical_readout.pdf)
 
 ## Refusals and limits
 
-- Energies outside a table: Table 8.1 below 10 or above 200 keV, a lateral source outside its energies.
-- A Pearson point outside every type region or below the bell-shape floor; Edgeworth past a skewness of 1.20.
-- A diffusivity set outside its stated range (`haddara2000` outside 850-1000 °C), a species a set does not have, or
-  anything other than one set name (sets are never combined).
-- The TED set `stolk1997_E311` on evaluation (its prefactor has no source, C-29); a supersaturation hook given
-  together with an override.
-- A lateral `placeholder` is run but flagged as `status: placeholder` in every output; `hobler1987` is flagged
-  second-hand. Tilted implants are refused.
-- Unknown mobility models, start-ups or boundary kinds; a structure file whose version, units or hash do not match.
-- Not modelled: channeling tails, dose reflection at low energy, solid-solubility clipping, the boron side of the
-  field effect, oxidation itself (only its supersaturation and growth rate are accepted). Each limit and the reason
-  for it: [`docs/models.md`](docs/models.md#known-limits).
+The package refuses these inputs:
+
+- energies outside a table: Table 8.1 below 10 or above 200 keV, or a lateral source outside its energies;
+- a Pearson point outside every type region or below the bell-shape floor, and the Edgeworth series past a skewness
+  of 1.20;
+- a diffusivity set outside its stated range (`haddara2000` outside 850 to 1000 °C), a species a set does not have,
+  or anything other than one set name, since sets are never combined;
+- the TED set `stolk1997_E311` on evaluation (its prefactor has no source, C-29), and a supersaturation hook given
+  together with an override;
+- tilted implants;
+- unknown mobility models, start-ups or boundary kinds, and a structure file whose version, units or hash do not
+  match.
+
+A lateral `placeholder` runs, but every output flags it as `status: placeholder`, and `hobler1987` is flagged as
+second-hand. The package does not model channeling tails, dose reflection at low energy, solid-solubility clipping,
+the boron side of the field effect, or oxidation itself; it accepts only the supersaturation and growth rate that
+oxidation produces. [`docs/models.md`](docs/models.md#known-limits) gives each limit and the reason for it.
 
 ## Repository layout
 
 ```text
 src/implant_diffusion/       the library (no printing, no plotting at import); data/examples/ holds the example recipes
 src/implant_diffusion/interactive.py   plot functions for the notebooks (matplotlib imported inside them)
+src/implant_diffusion/paperstyle.py    journal figure style shared with the oxidation repo (D-30)
 src/implant_diffusion/solvers/         the finite-volume solver
 examples/                    YAML recipes (Fig. 8.35 pair); notebooks/explore_implant.ipynb, explore_anneal.ipynb
 scripts/make_figures.py      every figure in docs/figures/ and the V5 text report
@@ -312,30 +394,36 @@ pytest -q
 ```
 
 `pytest -q` runs every module's numbered self-test checks (one test per check), the benchmarks of each milestone
-spec, the notebook and plot-function tests, and regenerates every figure. CI runs ruff and pytest on Python 3.10 to
-3.13, runs the legacy scripts, regenerates every figure and diffs the figure report against
-`tests/data/figures_report_expected.txt` (gate V5; pixels are not compared):
+spec, the notebook and plot-function tests, and a regeneration of every figure. CI runs ruff and pytest on Python
+3.10 to 3.13 and runs the legacy scripts. It also regenerates every figure and diffs the figure report against
+`tests/data/figures_report_expected.txt` (gate V5); pixels are not compared:
 
 ```bash
 python scripts/make_figures.py --outdir /tmp/figs > /tmp/figures_report.txt
 diff tests/data/figures_report_expected.txt /tmp/figures_report.txt
 ```
 
-The HDF5 tests skip when h5py is missing. Each module still prints and asserts its own checks when run as a script:
-`python scripts/legacy/<name>.py` (or `python -m implant_diffusion.<name>`), for example
-`python scripts/legacy/diffusivity.py`. Constants have two modes: `exact` (default, CODATA 2022) and `book_examples`
-(the ICF worked-example arithmetic); every run prints its mode (D-4, D-12).
+The figures use LaTeX when it is installed. Without it, or with `PAPERSTYLE_USETEX=0`, they fall back to matplotlib's
+Computer Modern, and the report comes out the same. CI has no LaTeX. The HDF5 tests skip when h5py is missing.
+
+Each module still prints and asserts its own checks when run as a script: `python scripts/legacy/<name>.py` (or
+`python -m implant_diffusion.<name>`), for example `python scripts/legacy/diffusivity.py`. Constants have two modes:
+`exact`, the default, uses CODATA 2022.
+`book_examples` repeats the ICF worked-example arithmetic. Every run prints its mode (D-4, D-12).
 
 ## Provenance, decisions and the suite
 
-- [`PROVENANCE.md`](PROVENANCE.md): the source of every constant, with status words; [`DECISIONS.md`](DECISIONS.md):
-  every choice a source left open (append-only); [`specs/`](specs/): the milestone specs the code implements.
-- The suite: an oxidation repository, this one and a device repository, planned in the suite's plan (Vol I). The
-  repositories never import each other. The oxidation repository's `thermal_history.json` supplies the growth rate
-  and OED supersaturation this one accepts as numbers; this one writes `structure.h5` with its JSON sidecar (grid,
-  each dopant, net doping, the sets used and every warning), which the device repository reads.
-- Cite with [`CITATION.cff`](CITATION.cff), and cite the physics sources below and in `PROVENANCE.md`. Licence: MIT
-  ([`LICENSE`](LICENSE)).
+[`PROVENANCE.md`](PROVENANCE.md) gives the source of every constant, with status words. [`DECISIONS.md`](DECISIONS.md)
+records every choice a source left open and is append-only. [`specs/`](specs/) holds the milestone specs the code
+implements.
+
+The suite has three repositories, planned in the suite's plan (Vol I): an oxidation repository, this one and a device
+repository. They never import each other. The oxidation repository's `thermal_history.json` supplies the growth rate
+and OED supersaturation that this one accepts as numbers. This repository writes `structure.h5` with its JSON
+sidecar (grid, each dopant, net doping, the sets used and every warning), and the device repository reads it.
+
+Cite this package with [`CITATION.cff`](CITATION.cff), and cite the physics sources below and in `PROVENANCE.md`.
+The licence is MIT ([`LICENSE`](LICENSE)).
 
 ## References
 
