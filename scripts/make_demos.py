@@ -1,10 +1,9 @@
 """
 scripts/make_demos.py
 
-Writes the three animated demos of the Vol I ch03 figure-and-demo plan into docs/figures/ as GIFs (matplotlib's
-PillowWriter; Pillow comes with matplotlib). Every frame is computed by the package `implant_diffusion`; the
-journal style is the one of scripts/make_figures.py (implant_diffusion.paperstyle, D-30): no title and no
-footnote in the frame, only a small label giving the time. The README caption names sources and sets.
+Writes three animated demos into docs/figures/ as GIFs (matplotlib's PillowWriter; Pillow comes with matplotlib).
+Every frame is computed by the package `implant_diffusion`, with the figure settings of scripts/make_figures.py; a
+small label in each frame gives the time. The README caption names sources and sets.
 
   demo_ted_inversion.gif     boron 10 keV, 5e13 cm^-2 annealed at 1000 C and at 800 C for times that give both
                              anneals the same ordinary (intrinsic) Dt at every frame; with TED the colder anneal
@@ -29,7 +28,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import make_figures as mf  # noqa: E402  (applies the journal style; adds src/ and tests/ to the path)
+import make_figures as mf  # noqa: E402  (applies the figure settings; adds src/ and tests/ to the path)
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.animation import FuncAnimation, PillowWriter  # noqa: E402
 

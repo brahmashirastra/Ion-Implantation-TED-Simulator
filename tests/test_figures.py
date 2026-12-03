@@ -4,7 +4,7 @@
 caption and source, axis labels, scales and fixed limits, extents and sums of every curve, label strings) must
 equal the committed `tests/data/figures_report_expected.txt` exactly, with or without LaTeX, and every committed
 PDF and PNG must be regenerated. Pixels are not compared: they depend on the platform's font rasterizer (D-26).
-Each source line names the computing module (Vol I ch03 docs item 8) and the figures follow the journal style of
+Each source line names the computing module (Vol I ch03 docs item 8) and the figures use
 paperstyle.py (D-28, D-30). `scripts/make_demos.py` renders a few frames of each GIF demo. Needs matplotlib (the
 dev extra installs it).
 """
@@ -28,9 +28,9 @@ def test_all_figures_regenerate(tmp_path):
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "make_figures.py"), "--outdir", str(out)],
                          check=True, capture_output=True, text=True, timeout=900)
     assert run.stdout == EXPECTED.read_text(encoding="utf-8")
-    committed = sorted(p.name for p in FIGURES.glob("fig*.p[dn][fg]"))
+    committed = sorted(str(p.relative_to(FIGURES)) for p in FIGURES.rglob("fig*.p[dn][fg]"))
     assert len(committed) == 2 * N_FIGURES
-    assert committed == sorted(p.name for p in out.glob("fig*.p[dn][fg]"))
+    assert committed == sorted(str(p.relative_to(out)) for p in out.rglob("fig*.p[dn][fg]"))
     for name in committed:
         assert (out / name).stat().st_size > 0, name
 
@@ -53,7 +53,7 @@ def test_readme_shows_every_figure_and_demo():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for p in sorted(FIGURES.glob("fig*.png")):
         assert f"](docs/figures/{p.name})" in readme, p.name
-        assert f"[PDF](docs/figures/{p.stem}.pdf)" in readme, p.stem
+        assert f"[PDF](docs/figures/pdf/{p.stem}.pdf)" in readme, p.stem
     for ref in re.findall(r"\]\((docs/figures/[^)]+)\)", readme):      # every referenced file exists
         assert (ROOT / ref).is_file(), ref
     for name in DEMOS:

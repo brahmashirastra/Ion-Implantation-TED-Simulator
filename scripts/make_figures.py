@@ -6,11 +6,10 @@ Writes the repository's figure set into docs/figures/ and, with --report, the te
 named parameter sets; the few printed numbers drawn as points come from `scripts/data/` files that carry their
 source and status. A combination the package refuses is not plotted.
 
-One figure per file, numbered in README order (D-28), in the journal style shared with the oxidation repo
-(`implant_diffusion.paperstyle`, D-30): Computer Modern text (LaTeX when it is installed, matplotlib's own
-Computer Modern otherwise), ticks inward on all four sides, no grid, no title and no footnote inside the figure.
-Each figure is written as a PDF and a 300 dpi PNG. The caption and the source that used to be drawn in the
-figure are kept with it (`_finish`) and go into the report; the README carries the full caption.
+One figure per file, numbered in README order (D-28), with the settings in `implant_diffusion.paperstyle`. Text
+uses LaTeX when it is installed and matplotlib's mathtext otherwise. Each figure is written as a 300 dpi PNG and a
+PDF (in pdf/). Its caption and source are kept with it (`_finish`) and go into the report; the README carries the
+full caption.
 
 The report lists per figure: its file name, a short caption and the source; per axes: labels, scales and the
 limits set explicitly; per curve: point count, x and y extent and the sum of y, all to six significant digits
@@ -96,7 +95,7 @@ from implant_diffusion.solvers import Grid, diffuse_fvm
 from implant_diffusion.ted import TED_SETS, supersaturation, tau_enhanced_s
 from implant_diffusion.ted_anneal import anneal_with_ted
 
-# ---------------------------------------------------------------- shared journal style (paperstyle.py, D-30)
+# ---------------------------------------------------------------- figure settings (paperstyle.py)
 ps.apply()
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 PALETTE, DASHES = ps.PALETTE, ps.DASHES
@@ -193,7 +192,7 @@ def _finish(fig, caption, source):
 
 
 def _save(fig, name):
-    """Write <stem>.pdf and <stem>.png to OUT, add the figure's text summary to REPORT, close it."""
+    """Write <stem>.png to OUT and <stem>.pdf to OUT/pdf/, add the figure's text summary to REPORT, close it."""
     REPORT.extend(_figure_report(fig, name))
     for msg in _overlaps(fig):
         print(f"overlap {name}: {msg}", file=sys.stderr)
