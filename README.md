@@ -166,7 +166,7 @@ straggle. The Type II and V moments are own-construction vectors (D-8). Computed
 
 **Figure 3.** The four Ashworth anchor implants at 1e15 cm⁻², one panel per ion: (a) As at 100 keV, (b) B at 40 keV.
 Each is built through the Pearson type its moments select (solid) against the Gaussian of the same range and straggle
-(dashed), at a tilt of 45° (blue) and of 0° (vermillion). The four moments of each anchor are those printed in the
+(dashed), at a tilt of 45° (blue) and of 0° (magenta). The four moments of each anchor are those printed in the
 Ashworth, Oven and Mundin figure captions. Computed by `profiles.py` and `range_tables.py`.
 [PDF](docs/figures/fig03_pearson_anchors.pdf)
 

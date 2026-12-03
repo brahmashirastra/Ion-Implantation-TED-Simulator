@@ -46,7 +46,7 @@ from .ted_anneal import anneal_with_ted
 
 # The palette and sizes of paperstyle.py, shared with scripts/make_figures.py (D-30).
 PALETTE = ps.PALETTE
-BLUE, RED, TEAL, AMBER, PURPLE, GREY = PALETTE
+BLUE, MAGENTA, GREEN, VIOLET, SKY, GREY = PALETTE
 SIZE = ps.figsize(ps.ONEHALF)
 WIDE = (ps.DOUBLE, 2.8)
 SN, TX = ps.setname, ps.text
@@ -58,7 +58,7 @@ SPECIES = ("boron", "phosphorus", "arsenic", "antimony")
 PROFILE_MODELS = ("gaussian", "joined", "edgeworth")
 LATERAL_SOURCES = ("gibbons1975", "furukawa1972", "hobler1987")   # the placeholder has no table (not offered)
 STARTUPS = tuple(STARTUP_HALF_STEPS)
-SET_COLOR = {"icf": BLUE, "fair1981": RED, "fahey1989_suprem": TEAL, "haddara2000": AMBER}
+SET_COLOR = {"icf": BLUE, "fair1981": MAGENTA, "fahey1989_suprem": GREEN, "haddara2000": VIOLET}
 REFUSED = (ValueError, KeyError, TypeError)
 # Solver demonstration problem (design choice, D-29): a unit box 0.2 um wide on 200 uniform cells over 1 um, D in
 # um^2/s converted to cm^2/s, compared with a run of REFERENCE_STEPS steps of the default start-up.
@@ -96,7 +96,7 @@ def _styled(fn):
         notes += [n for n in getattr(fig, "notes", []) if n not in notes]
         fig.notes = notes
         if notes:
-            fig.text(0.01, 0.005, TX(_wrap("Note: " + " | ".join(notes), 150)), fontsize=7, color=RED,
+            fig.text(0.01, 0.005, TX(_wrap("Note: " + " | ".join(notes), 150)), fontsize=7, color=MAGENTA,
                      ha="left", va="bottom")
             fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.2))
         return fig
@@ -224,7 +224,7 @@ def masked_implant(species="phosphorus", energy_kev=50.0, dose_cm2=1e15, lateral
     pcm = ax.pcolormesh(xl * 1e3, y * 1e3, np.log10(np.maximum(rel, 1e-6)), cmap="Blues", vmin=-6, vmax=0,
                         shading="auto")
     levels = [1e-3, 1e-2, 1e-1, 0.5]
-    cs = ax.contour(xl * 1e3, y * 1e3, rel, levels=levels, colors=[GREY, TEAL, RED, AMBER], linewidths=1.3)
+    cs = ax.contour(xl * 1e3, y * 1e3, rel, levels=levels, colors=[GREY, GREEN, MAGENTA, VIOLET], linewidths=1.3)
     ax.clabel(cs, fmt={lv: f"{lv:g}" for lv in levels}, fontsize=7.5)
     if half > 0.0:
         ax.axvspan(xl[0] * 1e3, -half * 1e3, ymin=0.97, color="black")
@@ -257,7 +257,7 @@ def diffusivity_sets(species="boron", temp_c=1000.0):
             continue
         lo, hi = s.temp_range_c.get(species, (t[0], t[-1]))
         tt = t[(t >= lo) & (t <= hi)]
-        color = SET_COLOR.get(name, PURPLE)
+        color = SET_COLOR.get(name, SKY)
         ax.plot(tt, [intrinsic_diffusivity(species, v, set=name) for v in tt], color=color,
                 label=SN(name) + (" (default)" if name == DEFAULT_DIFFUSIVITY_SET else ""))
         try:
@@ -292,7 +292,8 @@ def ted_anneal(species="boron", energy_kev=10.0, dose_cm2=5e13, temp_c=800.0, ti
     x, rp, _ = _depth_grid(species, e)
     c0, _ = build_implant_profile(x, species, e, dose)
     runs = []
-    for tc, ts, color in ((float(temp_c), float(time_s), BLUE), (float(compare_temp_c), float(compare_time_s), RED)):
+    cases = ((float(temp_c), float(time_s), BLUE), (float(compare_temp_c), float(compare_time_s), MAGENTA))
+    for tc, ts, color in cases:
         c, info = anneal_with_ted(x, c0, species, tc, ts, rp * 1e-4, dose)
         runs.append((tc, ts, color, c, info))
     fig, ax = _figure()
@@ -335,7 +336,7 @@ def solver_startup(n_steps=4, startup="giles4", d_um2_s=1.0, time_ms=1.0):
     ax, bx = axes[0]
     ax.plot(xc, c0, color=GREY, ls=":", label="initial box")
     ax.plot(xc, ref, color=GREY, lw=3.0, alpha=0.6, label=f"reference, {REFERENCE_STEPS} steps")
-    ax.plot(xc, c, color=BLUE if startup != "none" else RED, marker=".", ms=3,
+    ax.plot(xc, c, color=BLUE if startup != "none" else MAGENTA, marker=".", ms=3,
             label=f"{SN(startup)}, {int(n_steps)} steps")
     ax.set_xlim(-0.3, 0.3)
     ax.set_xlabel("Position $x$ ($\\mu$m)")
@@ -344,7 +345,7 @@ def solver_startup(n_steps=4, startup="giles4", d_um2_s=1.0, time_ms=1.0):
     r = d * 1e8 * (t / int(n_steps)) / (grid.widths_um[0] ** 2)
     ax.set_title(f"After {int(n_steps)} steps, $D\\Delta t/\\Delta x^2 = {r:.3g}$")
     steps = np.unique(np.geomspace(4, 256, 10).astype(int))   # giles4 needs at least 2 steps
-    for name, color, ls in (("none", RED, "--"), ("rannacher2", AMBER, "-."), ("giles4", BLUE, "-")):
+    for name, color, ls in (("none", MAGENTA, "--"), ("rannacher2", VIOLET, "-."), ("giles4", BLUE, "-")):
         err = [float(np.max(np.abs(diffuse_fvm(grid, c0, d, t, int(n), startup=name)[0] - ref))) for n in steps]
         bx.plot(steps, err, color=color, ls=ls, marker="o", markersize=3, markerfacecolor="white", label=SN(name))
     bx.axvline(int(n_steps), color=GREY, lw=0.8, ls=":")
@@ -377,7 +378,7 @@ def electrical_readout(surface_cm3=4e17, dt_cm2=3.7e-9, background_cm3=1e15, mod
     ax, bx = axes[0]
     n = np.geomspace(1e14, CT_VALID_MAX_CM3, 300)
     for m, ls in (("caughey_thomas1967", "-"), ("masetti1983", "--")):
-        ax.plot(n, mobility("boron", n, model=m).mu_cm2Vs, color=RED, ls=ls, lw=2.4 if m == model else 1.2,
+        ax.plot(n, mobility("boron", n, model=m).mu_cm2Vs, color=MAGENTA, ls=ls, lw=2.4 if m == model else 1.2,
                 label=f"{SN(m)}, holes" + (" (used)" if m == model else ""))
     ax.axvline(cs, color=GREY, lw=0.8, ls=":")
     ax.set_xscale("log")

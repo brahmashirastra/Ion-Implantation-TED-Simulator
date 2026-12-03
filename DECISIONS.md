@@ -246,3 +246,10 @@ Options: palette A Ink (greys with one accent), B Okabe-Ito, C Tol muted, D one 
 Chosen: B Okabe-Ito and B redraw. Design choice. Every data line uses `ps.LW`, reference lines `ps.LW_THIN` (nothing above 1.0); light fills are `ps.tint` of a palette colour, masked regions stay light grey. Figures 1 and 14 use the shared widths with curve names at the curves (fig 14: compact legend in empty space). Figure 2 has lighter region tints and larger region names. Figure 3 is two panels (As, B), each overlaying both tilts. Figure 5 splits range and straggle into (a) and (b), the kurtosis moves to (c). Figure 6(b) has labelled contours coloured from viridis. Figure 8(b) is a timeline of the stages. Figure 9 is two panels: `icf` for four dopants, and every other set as a ratio to `icf`. Figure 10(a) stops at 10 nm. Figure 13 draws the experiment as a range marker with caps. Figure 16(a) names the carriers at the curves and moves the legend. The demos use viridis and thin lines. `make_figures.py` prints an overlap check of texts, legends and curves to stderr; it was empty for all 16 figures.
 Consequence: `docs/figures/fig01..fig16` and the three GIFs regenerated; README captions of figures 3, 5, 6, 8, 9 and 13 updated; `tests/data/figures_report_expected.txt` regenerated. Curve values for every curve that is still drawn are unchanged; the report differs only in limits, labels, captions and series layout (fig 8 row positions, fig 9 non-default sets now shown as ratios).
 Register: none.
+
+## D-32 implant: palette without orange
+Context: the maintainer dislikes orange next to blue (D-31 used Okabe-Ito with vermillion and orange).
+Options: (1) avoid the orange slots by hand; (2) replace them in the shared palette.
+Chosen: (2), the same `paperstyle.py` as the oxidation repo (D-22 there): blue, magenta, bluish green, violet, sky blue, grey, and `ps.ramp_cmap()` for sequential colours. Design choice.
+Consequence: Fig. 6(b) contours and the masked-anneal GIF use the ramp instead of viridis; colour names in the scripts and `interactive.py` follow the new slots. Figures and GIFs regenerated; the V5 report is unchanged.
+Register: none.
