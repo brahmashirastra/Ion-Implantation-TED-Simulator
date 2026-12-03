@@ -74,7 +74,7 @@ def demo_ted_inversion(n_frames=60):
 
     fig, ax = plt.subplots(figsize=SIZE)
     ax.plot(x * 1e3, c0, color=mf.GREY, ls=":", label="as implanted")
-    (l_hot,) = ax.plot([], [], color=mf.RED, ls="--", label=f"{hot_c:.0f} {mf.DEG}C")
+    (l_hot,) = ax.plot([], [], color=mf.MAGENTA, ls="--", label=f"{hot_c:.0f} {mf.DEG}C")
     (l_cold,) = ax.plot([], [], color=mf.BLUE, label=f"{cold_c:.0f} {mf.DEG}C")
     ax.set_yscale("log")
     ax.set_xlim(0, 400)
@@ -120,7 +120,7 @@ def demo_masked_anneal_2d(n_frames=60):
     fig, ax = plt.subplots(figsize=SIZE)
     levels = np.arange(15.0, 20.51, 0.5)
     xs, ys = gx.centres_um * 1e3, gy.centres_um * 1e3
-    state = {"cf": ax.contourf(xs, ys, fields[0], levels=levels, cmap=mf.ps.CMAP, extend="both")}
+    state = {"cf": ax.contourf(xs, ys, fields[0], levels=levels, cmap=mf.ps.ramp_cmap(), extend="both")}
     cbar = fig.colorbar(state["cf"], ax=ax, pad=0.02)
     cbar.set_label("$\\log_{10} C$, $C$ in cm$^{-3}$")
     ax.axvspan(xs[0], 0.0, ymax=0.03, color="black")
@@ -135,7 +135,7 @@ def demo_masked_anneal_2d(n_frames=60):
         for coll in list(ax.collections):
             if coll is state["cf"] or getattr(coll, "_demo", False):
                 coll.remove()
-        state["cf"] = ax.contourf(xs, ys, fields[k], levels=levels, cmap=mf.ps.CMAP, extend="both")
+        state["cf"] = ax.contourf(xs, ys, fields[k], levels=levels, cmap=mf.ps.ramp_cmap(), extend="both")
         line = ax.contour(xs, ys, fields[k], levels=[17.0], colors=["black"], linewidths=mf.ps.LW)
         line._demo = True
         stamp.set_text(f"$t = {times[k] / 60:.1f}$ min")
@@ -167,7 +167,7 @@ def demo_solver_startup(n_frames=48):
     xc = grid.centres_um
     fig, ax = plt.subplots(figsize=SIZE)
     (l_ex,) = ax.plot([], [], color=mf.GREY, lw=mf.ps.LW, label="exact semi-discrete")
-    (l_cn,) = ax.plot([], [], color=mf.RED, marker=".", markersize=2.5, label=f"{mf.SN('none')}, Crank-Nicolson")
+    (l_cn,) = ax.plot([], [], color=mf.MAGENTA, marker=".", markersize=2.5, label=f"{mf.SN('none')}, Crank-Nicolson")
     (l_be,) = ax.plot([], [], color=mf.BLUE, ls="-.", marker=".", markersize=2.5, label=f"{mf.SN('giles4')} start-up")
     ax.axhline(0.0, color="black", lw=mf.ps.LW_THIN)
     ax.set_xlim(-0.1, 0.1)

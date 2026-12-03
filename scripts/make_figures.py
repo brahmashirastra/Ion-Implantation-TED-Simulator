@@ -100,7 +100,7 @@ from implant_diffusion.ted_anneal import anneal_with_ted
 ps.apply()
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 PALETTE, DASHES = ps.PALETTE, ps.DASHES
-BLUE, RED, TEAL, AMBER, PURPLE, GREY = PALETTE
+BLUE, MAGENTA, GREEN, VIOLET, SKY, GREY = PALETTE
 POINT = dict(ps.DATA_MARKER, marker="o")          # printed or measured points: open circles
 TWO = (ps.DOUBLE, 2.6)                             # two panels side by side
 FOUR = (ps.DOUBLE, 4.6)                            # 2 x 2 panels
@@ -326,9 +326,9 @@ def fig01_implant_profiles():
     _save(fig, "fig01_implant_profiles.png")
 
 
-TYPE_COLORS = {"outside": "#ffffff", "I": ps.tint(BLUE, 0.16), "VI": ps.tint(RED, 0.16),
-               "IV": ps.tint(TEAL, 0.2), "VII": ps.tint(TEAL, 0.2)}
-TYPE_INK = {"I": BLUE, "VI": RED, "IV": TEAL, "outside": GREY}
+TYPE_COLORS = {"outside": "#ffffff", "I": ps.tint(BLUE, 0.16), "VI": ps.tint(MAGENTA, 0.16),
+               "IV": ps.tint(GREEN, 0.2), "VII": ps.tint(GREEN, 0.2)}
+TYPE_INK = {"I": BLUE, "VI": MAGENTA, "IV": GREEN, "outside": GREY}
 
 
 def fig02_pearson_plane():
@@ -346,14 +346,14 @@ def fig02_pearson_plane():
     ax.pcolormesh(gam, bet, idx, cmap=ListedColormap([TYPE_COLORS[k] for k in order]), vmin=-0.5, vmax=3.5,
                   shading="nearest", rasterized=True)
     g_line = np.linspace(-1.5, 1.5, 601)
-    ax.plot(g_line, [beta_type_iv_floor(g) for g in g_line], color=PURPLE, lw=ps.LW,
+    ax.plot(g_line, [beta_type_iv_floor(g) for g in g_line], color=SKY, lw=ps.LW,
             label="Type V: $\\beta$ = type IV floor (Ashworth eq 16)")
     ax.plot(g_line, 3.0 + 1.5 * g_line ** 2, color=GREY, ls="--", lw=ps.LW_THIN, label="Type III line")
     ax.plot(g_line, [bell_shape_floor(g) for g in g_line], color=GREY, ls=":", lw=ps.LW_THIN,
             label="Bell-shape floor (Ashworth eq 10)")
-    ax.plot([0.0, 0.0], [bell_shape_floor(0.0), 3.0], color=AMBER, lw=ps.LW, solid_capstyle="butt",
+    ax.plot([0.0, 0.0], [bell_shape_floor(0.0), 3.0], color=VIOLET, lw=ps.LW, solid_capstyle="butt",
             label="Type II: $\\gamma$ = 0, built above the floor")
-    ax.plot([0.0, 0.0], [1.0, bell_shape_floor(0.0)], color=AMBER, lw=ps.LW, ls=(0, (1, 1)),
+    ax.plot([0.0, 0.0], [1.0, bell_shape_floor(0.0)], color=VIOLET, lw=ps.LW, ls=(0, (1, 1)),
             label="Type II below the floor: refused")
     ax.plot([0.0], [3.0], color="black", marker="o", ms=3.5, ls="none", label="Gaussian ($\\gamma$ 0, $\\beta$ 3)")
     # Anchor labels name species and tilt (energies are in the caption), set off the boundary curves.
@@ -375,8 +375,8 @@ def fig02_pearson_plane():
         ax.text(g, b, name if name != "outside" else "no distribution", fontsize=size,
                 color=TYPE_INK[name], ha="center", va="center")
     # Short labels on the boundary curves stand in for a legend.
-    for txt, (g, b), color, ha in (("V", (1.33, 6.25), PURPLE, "left"), ("III", (-1.02, 4.1), GREY, "center"),
-                                   ("floor", (1.17, 3.55), GREY, "left"), ("II", (0.08, 2.35), AMBER, "left"),
+    for txt, (g, b), color, ha in (("V", (1.33, 6.25), SKY, "left"), ("III", (-1.02, 4.1), GREY, "center"),
+                                   ("floor", (1.17, 3.55), GREY, "left"), ("II", (0.08, 2.35), VIOLET, "left"),
                                    ("G", (0.0, 3.3), "black", "center")):
         ax.text(g, b, txt, fontsize=7.5, color=color, ha=ha, va="center")
     ax.set_xlim(-1.5, 1.5)
@@ -392,8 +392,8 @@ def fig02_pearson_plane():
     c2, i2 = build_profile(x, dose, rp, drp, 0.0, 2.5)
     c5, i5 = build_profile(x, dose, rp, drp, 0.5, beta_type_iv_floor(0.5))
     bx.plot(x * 1e3, cg, color=GREY, ls="--", label="Gaussian")
-    bx.plot(x * 1e3, c2, color=AMBER, ls=DASHES[2], label=SN(i2["model"]))
-    bx.plot(x * 1e3, c5, color=PURPLE, label=SN(i5["model"]))
+    bx.plot(x * 1e3, c2, color=VIOLET, ls=DASHES[2], label=SN(i2["model"]))
+    bx.plot(x * 1e3, c5, color=SKY, label=SN(i5["model"]))
     bx.set_yscale("log")
     bx.set_ylim(1e15, 2e19)
     bx.set_xlabel(DEPTH_NM)
@@ -414,7 +414,7 @@ def fig03_pearson_anchors():
     dose = 1e15
     fig, axes = plt.subplots(1, 2, figsize=TWO)
     parts = []
-    tilt_style = {45: (BLUE, "-"), 0: (RED, "-")}
+    tilt_style = {45: (BLUE, "-"), 0: (MAGENTA, "-")}
     for k, (ax, sp, e_kev, xmax) in enumerate(zip(axes, ("arsenic", "boron"), (100.0, 40.0), (0.20, 0.40))):
         x = np.linspace(0.0, xmax, 4001)
         for tilt in (45, 0):
@@ -448,7 +448,7 @@ def fig04_three_moment_paths():
     cj, _ = build_implant_profile_joined(x, "boron", 40.0, dose)
     ce, _ = build_implant_profile_edgeworth(x, "boron", 40.0, dose)
     ax.plot(x * 1e3, cj, color=BLUE, label="joined half-Gaussian")
-    ax.plot(x * 1e3, ce, color=RED, ls="--", label="Edgeworth")
+    ax.plot(x * 1e3, ce, color=MAGENTA, ls="--", label="Edgeworth")
     ax.plot(x * 1e3, gaussian_profile(x, dose, rp, drp), color=GREY, ls=":", label="Gaussian (two moments)")
     ax.set_yscale("log")
     ax.set_xlim(0, 450)
@@ -461,7 +461,7 @@ def fig04_three_moment_paths():
     xd = np.linspace(0.0, 0.75, 4001)
     for k, e_kev in enumerate((90.0, 100.0)):
         c, info = build_implant_profile_edgeworth(xd, "boron", e_kev, dose)
-        bx.plot(xd * 1e3, c, color=(BLUE, TEAL)[k], ls=DASHES[k],
+        bx.plot(xd * 1e3, c, color=(BLUE, GREEN)[k], ls=DASHES[k],
                 label=f"{e_kev:.0f} keV, $\\gamma = {info['gamma']:+.2f}$")
     refused = []
     for e_kev in (200.0,):
@@ -487,7 +487,7 @@ def fig04_three_moment_paths():
 
 def fig05_trim_measurements():
     fig, (ax, ax2, bx) = plt.subplots(1, 3, figsize=(ps.DOUBLE, 2.4), gridspec_kw={"width_ratios": [1, 1, 1.2]})
-    colors = {"boron": BLUE, "phosphorus": RED, "arsenic": TEAL}
+    colors = {"boron": BLUE, "phosphorus": MAGENTA, "arsenic": GREEN}
     markers = {"boron": "o", "phosphorus": "s", "arsenic": "^"}
     for panel, (idx, key, what) in zip((ax, ax2), ((0, "Rp_um", "range"), (1, "dRp_um", "straggle"))):
         for sp, color in colors.items():
@@ -516,12 +516,12 @@ def fig05_trim_measurements():
     bx.plot(gg, [beta_type_iv_floor(g) for g in gg], color=GREY, ls="--", label="Type IV floor")
     meas = {k: v for k, v in TRIM_RUNS.items() if "beta" in v}
     for k, v in sorted(meas.items()):
-        bx.plot([v["gamma"]], [v["beta"]], color=RED, **POINT, label="_m")
+        bx.plot([v["gamma"]], [v["beta"]], color=MAGENTA, **POINT, label="_m")
         right = v["gamma"] > 0
         bx.annotate(TX(f"{SPECIES_SYMBOL[k[0]]} {k[1]:g} keV\n{gibbons_beta(v['gamma']) / v['beta'] - 1.0:+.1%}"),
                     (v["gamma"], v["beta"]), xytext=(6, -2) if right else (-6, -2), textcoords="offset points",
-                    fontsize=7, ha="left" if right else "right", va="center", color=RED)
-    bx.plot([], [], color=RED, **POINT, label="TRIM runs")
+                    fontsize=7, ha="left" if right else "right", va="center", color=MAGENTA)
+    bx.plot([], [], color=MAGENTA, **POINT, label="TRIM runs")
     bx.set_xlim(-1.0, 1.3)
     bx.set_ylim(2.4, 4.6)
     bx.set_xlabel("Skewness $\\gamma$")
@@ -549,7 +549,7 @@ def fig06_masking():
     x = np.linspace(0.0, 0.25, 2501)
     ax.axvspan(0, xm * 1e3, color=SHADE, lw=0, zorder=0)
     ax.plot(x * 1e3, gaussian_profile(x, q, rp50, drp50), color=BLUE, label="As, 50 keV")
-    ax.plot(x * 1e3, gaussian_profile(x, q, rp80, drp80), color=RED, ls="--", label="As, 80 keV")
+    ax.plot(x * 1e3, gaussian_profile(x, q, rp80, drp80), color=MAGENTA, ls="--", label="As, 80 keV")
     ax.axvline(xm * 1e3, color="black", lw=ps.LW_THIN, ls="-.", label=f"mask edge, $x_m = {xm * 1e3:.0f}$ nm")
     ax.axhline(cb, color=GREY, lw=ps.LW_THIN, ls=":", label="channel doping")
     ax.set_yscale("log")
@@ -569,8 +569,8 @@ def fig06_masking():
     rel = c2d / c2d.max()
     bx.axvspan(xl[0] * 1e3, 0.0, color=SHADE, lw=0, zorder=0)
     levels = [1e-3, 1e-2, 1e-1, 0.5, 0.9]
-    cmap = matplotlib.colormaps[ps.CMAP]
-    colors = [cmap(v) for v in np.linspace(0.0, 0.78, len(levels))]
+    cmap = ps.ramp_cmap()
+    colors = [cmap(v) for v in np.linspace(0.3, 1.0, len(levels))]
     bx.contourf(xl * 1e3, y * 1e3, rel, levels=levels + [1.0], colors=[ps.tint(c, 0.28) for c in
                 [matplotlib.colors.to_hex(cc) for cc in colors] + [matplotlib.colors.to_hex(colors[-1])]],
                 zorder=0.5)
@@ -602,8 +602,8 @@ def fig07_lateral_sources():
     fig, (ax, bx) = plt.subplots(1, 2, figsize=TWO)
     x = np.linspace(-0.12, 0.0, 601)
     sets = [("gibbons1975", lateral_parameter("gibbons1975", sp, energy), BLUE, "-", ""),
-            ("furukawa1972", lateral_parameter("furukawa1972", sp, energy), RED, "--", ""),
-            ("hobler1987", lateral_parameter("hobler1987", sp, energy, z_over_rp=1.0), TEAL, "-.",
+            ("furukawa1972", lateral_parameter("furukawa1972", sp, energy), MAGENTA, "--", ""),
+            ("hobler1987", lateral_parameter("hobler1987", sp, energy, z_over_rp=1.0), GREEN, "-.",
              ", $z/R_p = 1$")]
     status = []
     for source, kw, color, ls, extra in sets:
@@ -626,8 +626,8 @@ def fig07_lateral_sources():
             hob.append(hobler_sigma_x_um(sp, energy, zz) * 1e3)
         except ValueError:          # refused (sigma <= 0 or outside the fit): not plotted
             hob.append(np.nan)
-    bx.plot(z, hob, color=TEAL, ls="-.", label=f"{SN('hobler1987')}, $\\sigma_x(z)$")
-    for source, color, ls in (("gibbons1975", BLUE, "-"), ("furukawa1972", RED, "--")):
+    bx.plot(z, hob, color=GREEN, ls="-.", label=f"{SN('hobler1987')}, $\\sigma_x(z)$")
+    for source, color, ls in (("gibbons1975", BLUE, "-"), ("furukawa1972", MAGENTA, "--")):
         s, _ = resolve_sigma_x(source=source, **lateral_parameter(source, sp, energy))
         bx.plot([z[0], z[-1]], [s * 1e3, s * 1e3], color=color, ls=ls, label=SN(source))
     bx.set_xlim(0, 3.0)
@@ -652,7 +652,7 @@ def fig08_damage():
     order = ["boron", "phosphorus", "arsenic"]
     used = 5e13
     thr = [amorphization_dose_cm2(nsn[sp]) for sp in order]
-    ax.bar(range(3), thr, color=[BLUE, RED, TEAL], width=0.55, edgecolor="black", linewidth=0.5,
+    ax.bar(range(3), thr, color=[BLUE, MAGENTA, GREEN], width=0.55, edgecolor="black", linewidth=0.5,
            label="amorphization dose, eq 8.34")
     ax.axhline(used, color="black", ls="--", lw=ps.LW_THIN, label="section 8.9 example dose")
     for k, t in enumerate(thr):
@@ -672,18 +672,18 @@ def fig08_damage():
     mk = {"boron": "o", "phosphorus": "s", "arsenic": "^"}
     sub = {"boron": 2.25, "phosphorus": 2.0, "arsenic": 1.75}      # one sub-row per species inside the stopping row
     times = []
-    for sp, color in zip(order, (BLUE, RED, TEAL)):
+    for sp, color in zip(order, (BLUE, MAGENTA, GREEN)):
         for e_kev in (10.0, 100.0, 200.0):
             rp_um, _ = range_statistics(sp, e_kev)
             t = stopping_time_s(sp, e_kev, rp_um * 1e3)
             times.append(t)
             bx.plot([t], [sub[sp]], color=color, marker=mk[sp], markersize=4, ls="none",
                     label=sp if e_kev == 10.0 else "_s")
-    bx.plot([1.0, 1e3], [0.0, 0.0], color=AMBER, lw=ps.LW_THIN, marker="|", markersize=7, label="_anneal")
-    bx.barh(0.0, 1e3 - 1.0, left=1.0, height=0.45, color=ps.tint(AMBER, 0.3), lw=0, zorder=0)
-    bx.plot([1e-11], [1.0], color=PURPLE, marker="|", markersize=10, markeredgewidth=ps.LW, ls="none", label="_cascade")
+    bx.plot([1.0, 1e3], [0.0, 0.0], color=VIOLET, lw=ps.LW_THIN, marker="|", markersize=7, label="_anneal")
+    bx.barh(0.0, 1e3 - 1.0, left=1.0, height=0.45, color=ps.tint(VIOLET, 0.3), lw=0, zorder=0)
+    bx.plot([1e-11], [1.0], color=SKY, marker="|", markersize=10, markeredgewidth=ps.LW, ls="none", label="_cascade")
     _tag(bx, 6e-13, 2.0, f"{min(times) * 1e12:.2g} to {max(times) * 1e12:.2g} ps", "black", fontsize=7)
-    _tag(bx, 4e-11, 1.0, "about $10^{-11}$ s", PURPLE, fontsize=7)
+    _tag(bx, 4e-11, 1.0, "about $10^{-11}$ s", SKY, fontsize=7)
     _tag(bx, 30.0, 0.4, "1 to $10^3$ s", "black", fontsize=7, ha="center", va="bottom")
     bx.set_xscale("log")
     bx.set_xlim(1e-14, 1e4)
@@ -703,9 +703,9 @@ def fig08_damage():
 
 
 # ---------------------------------------------------------------- 4 diffusion
-SET_STYLE = {"icf": (BLUE, "-"), "fair1981": (RED, "--"), "fahey1989_suprem": (TEAL, "-."),
-             "haddara2000": (AMBER, ":")}
-DOPANT_COLOR = {"boron": BLUE, "phosphorus": RED, "arsenic": TEAL, "antimony": AMBER}
+SET_STYLE = {"icf": (BLUE, "-"), "fair1981": (MAGENTA, "--"), "fahey1989_suprem": (GREEN, "-."),
+             "haddara2000": (VIOLET, ":")}
+DOPANT_COLOR = {"boron": BLUE, "phosphorus": MAGENTA, "arsenic": GREEN, "antimony": VIOLET}
 SET_DASH = {"fair1981": "--", "fahey1989_suprem": "-.", "haddara2000": ":"}
 
 
@@ -808,7 +808,7 @@ def fig11_extrinsic():
     box = np.where(xf <= 0.1, 2e20, 0.0)
     ax.plot(xf * 1e3, box, color=GREY, ls=":", lw=ps.LW_THIN, label="initial box")
     for (name, field, scale), color, ls in zip((("with the field", True, 1.0), ("no field", False, 1.0),
-                                                ("no field, $2\\times D$", False, 2.0)), (BLUE, RED, TEAL),
+                                                ("no field, $2\\times D$", False, 2.0)), (BLUE, MAGENTA, GREEN),
                                                ("-", "--", "-.")):
         dfun = concentration_dependent_d("phosphorus", 1000.0, NI_1000C, field=field, scale=scale)
         c, _ = diffuse_variable(xf, box, dfun, 900.0)
@@ -823,7 +823,7 @@ def fig11_extrinsic():
     _label(ax, "a", y=0.12)
     cs, ds, tc = 1e20, 2.5e-13, 900.0
     xg = np.linspace(0.0, 0.9, 451)
-    for k, color, label in zip((0, 1, 2), (TEAL, RED, BLUE),
+    for k, color, label in zip((0, 1, 2), (GREEN, MAGENTA, BLUE),
                                ("$D$ constant", "$D \\propto n/n_i$", "$D \\propto (n/n_i)^2$")):
         dfun = (lambda kk: lambda c: ds * (np.maximum(np.asarray(c, float), NI_1000C) / cs) ** kk)(k)
         c, _ = diffuse_variable(xg, np.zeros_like(xg), dfun, tc, surface_c_cm3=cs)
@@ -842,7 +842,7 @@ def fig11_extrinsic():
     _save(fig, "fig11_extrinsic.png")
 
 
-STARTUP_STYLE = {"none": (RED, "-"), "rannacher2": (AMBER, "--"), "giles4": (BLUE, "-.")}
+STARTUP_STYLE = {"none": (MAGENTA, "-"), "rannacher2": (VIOLET, "--"), "giles4": (BLUE, "-.")}
 
 
 def fig12_solver_startup():
@@ -904,12 +904,12 @@ def fig13_ted_closed_forms():
     for row in stolk:
         tc, lo, hi = float(row["temp_c"]), float(row["s_low"]), float(row["s_high"])
         if row["kind"] == "model":
-            ax.plot([tc], [lo], color=RED, **dict(POINT, markersize=4.5), label="_stolk")
+            ax.plot([tc], [lo], color=MAGENTA, **dict(POINT, markersize=4.5), label="_stolk")
         else:
-            ax.plot([tc, tc], [lo, hi], color=RED, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
+            ax.plot([tc, tc], [lo, hi], color=MAGENTA, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
                     label="_stolk_band")
-    ax.plot([], [], color=RED, **dict(POINT, markersize=4.5), label="Stolk et al. 1997, model (printed)")
-    ax.plot([], [], color=RED, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
+    ax.plot([], [], color=MAGENTA, **dict(POINT, markersize=4.5), label="Stolk et al. 1997, model (printed)")
+    ax.plot([], [], color=MAGENTA, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
             label="Stolk et al. 1997, experimental range")
     ax.set_yscale("log")
     ax.set_xlim(650, 1050)
@@ -952,9 +952,9 @@ def fig14_ted_inversion():
     dt_cold = ic["dt_enhanced_cm2"] + ic["dt_normal_cm2"]
     fig, ax = plt.subplots(figsize=ps.figsize(ps.SINGLE, 0.75))
     ax.plot(x * 1e3, c0, color=GREY, ls=":", label="as implanted")
-    ax.plot(x * 1e3, c_hot, color=RED, ls="--", label=f"1000 {DEG}C, 10 s")
+    ax.plot(x * 1e3, c_hot, color=MAGENTA, ls="--", label=f"1000 {DEG}C, 10 s")
     ax.plot(x * 1e3, c_cold, color=BLUE, label=f"800 {DEG}C, 120 s")
-    for c, color in ((c_hot, RED), (c_cold, BLUE)):
+    for c, color in ((c_hot, MAGENTA), (c_cold, BLUE)):
         ax.plot([_cross(x, c, 1e17) * 1e3], [1e17], color=color, marker="o", markersize=3.5, ls="none",
                 label="_x17")
     ax.axhline(1e17, color=GREY, lw=ps.LW_THIN, ls="--")
@@ -977,7 +977,7 @@ def fig15_segregation():
     xf = np.linspace(0.0, 0.30, 601)
     flat = np.full_like(xf, 1e18)
     ax.plot(xf * 1e3, flat / 1e18, color=GREY, ls=":", label="initial, uniform")
-    for (sp, color), ls in zip((("phosphorus", BLUE), ("boron", RED)), ("-", "--")):
+    for (sp, color), ls in zip((("phosphorus", BLUE), ("boron", MAGENTA)), ("-", "--")):
         cc, _ = diffuse_with_moving_interface(xf, flat, intrinsic_diffusivity(sp, 1000.0), 1800.0, sp, 1e-6,
                                               growth_rate_um_min=0.0069, t_ox0_um=0.2)
         ax.plot(xf * 1e3, cc / 1e18, color=color, ls=ls, label=f"{sp}, $m = {SEGREGATION_M[sp]:g}$")
@@ -993,7 +993,7 @@ def fig15_segregation():
     hs = np.geomspace(1e-12, 1e-6, 13)
     lost = [100.0 * diffuse_with_segregation(xs, c0, d_b, 1800.0, "boron", h, t_ox_um=0.2)[1]["fraction_lost"]
             for h in hs]
-    bx.plot(hs, lost, color=RED, marker="o", markersize=3, markerfacecolor="white", markeredgewidth=0.7,
+    bx.plot(hs, lost, color=MAGENTA, marker="o", markersize=3, markerfacecolor="white", markeredgewidth=0.7,
             label="boron, static interface")
     bx.set_xscale("log")
     bx.set_xlim(1e-12, 1e-6)
@@ -1013,11 +1013,11 @@ def fig15_segregation():
 def fig16_electrical_readout():
     fig, (ax, bx) = plt.subplots(1, 2, figsize=TWO)
     n = np.geomspace(1e14, CT_VALID_MAX_CM3, 400)
-    for who, color in (("phosphorus", BLUE), ("boron", RED)):
+    for who, color in (("phosphorus", BLUE), ("boron", MAGENTA)):
         r = mobility(who, n, model="caughey_thomas1967")
         ax.plot(n, r.mu_cm2Vs, color=color,
                 label=f"{SN('caughey_thomas1967')}, {'electrons' if r.carrier == 'n' else 'holes'}")
-    for who, color in (("phosphorus", BLUE), ("arsenic", TEAL), ("boron", RED)):
+    for who, color in (("phosphorus", BLUE), ("arsenic", GREEN), ("boron", MAGENTA)):
         r = mobility(who, n, model="masetti1983")
         ax.plot(n, r.mu_cm2Vs, color=color, ls="--", label=f"{SN('masetti1983')}, {r.row} row")
         if who == "phosphorus":
@@ -1027,7 +1027,7 @@ def fig16_electrical_readout():
     # Carriers are named at the curves; the legend only keys line style and dopant colour.
     _tag(ax, 1.4e14, mu_e * 1.06, "electrons (P, As)", "black", fontsize=7.5, va="bottom")
     _tag(ax, 1.4e14, mu_h * 1.1, "holes (B)", "black", fontsize=7.5, va="bottom")
-    keys = [plt.Line2D([], [], color=c, label=w) for w, c in (("P", BLUE), ("As", TEAL), ("B", RED))]
+    keys = [plt.Line2D([], [], color=c, label=w) for w, c in (("P", BLUE), ("As", GREEN), ("B", MAGENTA))]
     keys += [plt.Line2D([], [], color="black", ls=ls, label=SN(nm)) for nm, ls in
              (("caughey_thomas1967", "-"), ("masetti1983", "--"))]
     ax.set_xscale("log")
