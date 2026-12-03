@@ -11,7 +11,7 @@ from implant_diffusion import interactive as ix
 
 NOTEBOOKS = sorted((Path(__file__).resolve().parent.parent / "examples" / "notebooks").glob("*.ipynb"))
 INSTALL = ('"implant-diffusion-sim[interactive] @ '
-           'git+https://github.com/brahmashirastra/Ion-Implantation-TED-Simulator.git"')
+           'git+https://github.com/brahmashirastra/ion-implantation-ted-simulator.git"')
 
 
 def test_notebooks_exist():

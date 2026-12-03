@@ -13,3 +13,7 @@ venv/
 # equation, table and figure number, which is enough to check the work
 # against your own copy.
 sources/
+
+# Built by .github/workflows/pages.yml (scripts/make_site.py).
+site/wheels/
+site/panels.json

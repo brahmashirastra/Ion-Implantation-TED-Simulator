@@ -3,8 +3,10 @@ message: "If you use this software, please cite it as below, and cite the physic
 title: "implant-diffusion-sim: ion implantation, dopant diffusion and transient enhanced diffusion in silicon"
 type: software
 authors:
-  - name: "Ion-Implantation-TED-Simulator contributors"
-version: "2.0.0.dev0"
+  - name: "ion-implantation-ted-simulator contributors"
+version: "2.0.0"
+date-released: "2026-12-03"
+url: "https://brahmashirastra.github.io/ion-implantation-ted-simulator/"
 license: MIT
 keywords:
   - ion implantation
