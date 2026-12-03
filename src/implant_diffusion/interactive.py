@@ -2,9 +2,8 @@
 returns a matplotlib Figure. Needs the `plot` or `interactive` extra; matplotlib is imported inside the functions, so
 importing this module costs nothing and the rest of the package never needs matplotlib (D-29).
 
-The figures use the journal style of the repository's figures (`paperstyle.py`, D-30) with matplotlib's own
-Computer Modern, never LaTeX, so they draw quickly when a slider moves and need nothing installed beyond
-matplotlib (Colab and Binder have no LaTeX). Calling a function applies that style to matplotlib globally.
+The figures use the settings in `paperstyle.py` without LaTeX, so they draw quickly when a slider moves and need
+nothing installed beyond matplotlib. Calling a function applies those settings to matplotlib globally.
 
 Every number drawn is computed by the package with the named parameter set shown in the figure. A combination the
 package refuses (an energy outside Table 8.1, a Pearson point below the bell floor, a diffusivity set outside its
@@ -44,7 +43,7 @@ from .range_tables import (
 from .solvers import STARTUP_HALF_STEPS, Grid, diffuse_fvm
 from .ted_anneal import anneal_with_ted
 
-# The palette and sizes of paperstyle.py, shared with scripts/make_figures.py (D-30).
+# Colours and sizes from paperstyle.py, as in scripts/make_figures.py.
 PALETTE = ps.PALETTE
 BLUE, MAGENTA, GREEN, VIOLET, SKY, GREY = PALETTE
 SIZE = ps.figsize(ps.ONEHALF)
@@ -79,7 +78,7 @@ def _figure(nrows=1, ncols=1, figsize=None):
 
 
 def _styled(fn):
-    """Apply the journal style without LaTeX, record package warnings, turn refusals into figures."""
+    """Apply paperstyle without LaTeX, record package warnings, turn refusals into figures."""
     def wrapper(*args, **kwargs):
         ps.apply(usetex=False)
         with warnings.catch_warnings(record=True) as caught:

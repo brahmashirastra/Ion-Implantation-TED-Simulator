@@ -485,11 +485,8 @@ copies of `examples/` (`tests/test_examples_packaged.py`); it reads nothing and 
 The figure script is `scripts/make_figures.py` and writes to `docs/figures/`
 (D-27); from I9 to D-27 it was `figures/make_figures.py` (Vol I ch03 docs
 item 8), before I9 `src/implant_diffusion/figures.py` with a root wrapper.
-Since D-30 every figure uses the journal style of `paperstyle.py`, shared
-with the oxidation repo (Computer Modern through LaTeX when it is
-installed, matplotlib's Computer Modern otherwise; one palette, one data
-marker; no title or footnote inside the figure), and is written as a PDF
-and a PNG. The README caption names the source, the parameter sets and the
+Every figure uses the settings of `paperstyle.py` (D-30) and is written
+as a PNG and a PDF (the PDFs in `docs/figures/pdf/`). The README caption names the source, the parameter sets and the
 computing module; the report keeps them as caption and source lines, and
 `tests/test_figures.py` checks that each source line names a module. The
 script writes a text report of what each figure plots, at 6 significant

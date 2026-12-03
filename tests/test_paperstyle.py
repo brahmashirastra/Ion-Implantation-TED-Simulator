@@ -1,4 +1,4 @@
-"""The journal figure style shared with the oxidation repo (src/implant_diffusion/paperstyle.py, D-30).
+"""The figure settings shared with the oxidation repo (src/implant_diffusion/paperstyle.py, D-30).
 
 Importing it costs nothing; without LaTeX it falls back to matplotlib's Computer Modern, and the strings that
 `text()` and `setname()` make draw in that mode; with LaTeX they are escaped for it. The LaTeX test runs only where
