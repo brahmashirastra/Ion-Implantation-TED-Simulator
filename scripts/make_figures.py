@@ -104,7 +104,7 @@ BLUE, RED, TEAL, AMBER, PURPLE, GREY = PALETTE
 POINT = dict(ps.DATA_MARKER, marker="o")          # printed or measured points: open circles
 TWO = (ps.DOUBLE, 2.6)                             # two panels side by side
 FOUR = (ps.DOUBLE, 4.6)                            # 2 x 2 panels
-SHADE = "#e8e8e8"                                  # masked or out-of-scope regions
+SHADE = "#e8e8e8"                                  # masked or out-of-scope regions (stays neutral grey)
 
 # Axis labels: words, a symbol, the unit in parentheses.
 DEPTH_NM = r"Depth $x$ (nm)"
@@ -195,8 +195,66 @@ def _finish(fig, caption, source):
 def _save(fig, name):
     """Write <stem>.pdf and <stem>.png to OUT, add the figure's text summary to REPORT, close it."""
     REPORT.extend(_figure_report(fig, name))
+    for msg in _overlaps(fig):
+        print(f"overlap {name}: {msg}", file=sys.stderr)
     ps.save(fig, os.path.splitext(name)[0], OUT)
     plt.close(fig)
+
+
+def _tag(ax, x, y, s, color, **kw):
+    """Curve name written in the curve's colour beside the curve (direct label instead of a legend entry)."""
+    kw.setdefault("fontsize", 7.5)
+    kw.setdefault("ha", "left")
+    kw.setdefault("va", "center")
+    return ax.text(x, y, s, color=color, **kw)
+
+
+def _overlaps(fig):
+    """Collisions between drawn texts, legends and curves, in display pixels (a drawing check, not a physics one).
+
+    Reports a text or legend that sits on a curve vertex (curves are resampled every 2 px), on another text or
+    legend, or outside its axes.
+    """
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    out = []
+    for ai, ax in enumerate(fig.axes):
+        boxes = [(_plain(t.get_text())[:28], matplotlib.text.Text.get_window_extent(t, rend))   # an arrow is not text
+                 for t in ax.texts
+                 if t.get_text().strip() and t.get_visible()]
+        if ax.get_legend() is not None:
+            boxes.append(("legend", ax.get_legend().get_window_extent(rend)))
+        pts = []
+        for ln in ax.get_lines():
+            x = np.asarray(ln.get_xdata(), dtype=float)
+            y = np.asarray(ln.get_ydata(), dtype=float)
+            ok = np.isfinite(x) & np.isfinite(y)
+            if ax.get_xscale() == "log":
+                ok &= x > 0
+            if ax.get_yscale() == "log":
+                ok &= y > 0
+            if not ok.any():
+                continue
+            p = ax.transData.transform(np.column_stack([x[ok], y[ok]]))
+            if ln.get_linestyle() not in ("None", "none", " ", "") and len(p) > 1:
+                seg = np.hypot(*np.diff(p, axis=0).T)
+                arc = np.concatenate([[0.0], np.cumsum(seg)])
+                if arc[-1] > 0:
+                    grid = np.arange(0.0, arc[-1], 2.0)
+                    p = np.column_stack([np.interp(grid, arc, p[:, 0]), np.interp(grid, arc, p[:, 1])])
+            pts.append((ln.get_label(), p))
+        ab = ax.get_window_extent(rend)
+        for k, (name, bb) in enumerate(boxes):
+            if bb.x0 < ab.x0 - 1 or bb.x1 > ab.x1 + 1 or bb.y0 < ab.y0 - 1 or bb.y1 > ab.y1 + 1:
+                out.append(f"axes {ai}: '{name}' leaves the axes")
+            for name2, bb2 in boxes[k + 1:]:
+                if bb.overlaps(bb2):
+                    out.append(f"axes {ai}: '{name}' overlaps '{name2}'")
+            for lab, p in pts:
+                inside = ((p[:, 0] > bb.x0 - 1) & (p[:, 0] < bb.x1 + 1) & (p[:, 1] > bb.y0 - 1) & (p[:, 1] < bb.y1 + 1))
+                if inside.any():
+                    out.append(f"axes {ai}: '{name}' covers curve '{_plain(lab)}'")
+    return out
 
 
 def _label(ax, letter, note=None, x=0.03, y=0.95):
@@ -249,12 +307,18 @@ def fig01_implant_profiles():
         moments.append(f"{SPECIES_SYMBOL[sp]} {rp * 1e3:.0f}/{drp * 1e3:.0f}")
         ax.plot(x * 1e3, gaussian_profile(x, dose, rp, drp), color=PALETTE[k], ls=DASHES[k],
                 label=f"{SPECIES_SYMBOL[sp]}, $R_p = {rp * 1e3:.0f}$ nm")
+        # Name each curve: As above its peak, the others beside the deep flank (at 3 % of the peak).
+        peak = dose / (math.sqrt(2.0 * math.pi) * drp * 1e-4)
+        if sp == "arsenic":
+            _tag(ax, rp * 1e3, peak * 1.25, SPECIES_SYMBOL[sp], PALETTE[k], fontsize=8, ha="center", va="bottom")
+        else:
+            xl = rp + drp * math.sqrt(2.0 * math.log(1.0 / 0.03))
+            _tag(ax, xl * 1e3 + 14, peak * 0.03, SPECIES_SYMBOL[sp], PALETTE[k], fontsize=8, va="bottom")
     ax.set_yscale("log")
     ax.set_xlim(0, 1000)
     ax.set_ylim(1e14, 1e21)
     ax.set_xlabel(DEPTH_NM)
     ax.set_ylabel(CONC)
-    ax.legend(loc="upper right")
     _finish(fig, "Gaussian profiles of Sb, As, P and B implanted at 100 keV, 1e15 cm^-2; Rp/dRp in nm: "
             + ", ".join(moments) + ".",
             "ICF Table 8.1 (range, straggle). Range set: icf_table_8_1, Gaussian eq 8.9. "
@@ -262,7 +326,9 @@ def fig01_implant_profiles():
     _save(fig, "fig01_implant_profiles.png")
 
 
-TYPE_COLORS = {"outside": "#ffffff", "I": "#e3ebf5", "VI": "#f6e3e3", "IV": "#e0f0ed", "VII": "#e0f0ed"}
+TYPE_COLORS = {"outside": "#ffffff", "I": ps.tint(BLUE, 0.16), "VI": ps.tint(RED, 0.16),
+               "IV": ps.tint(TEAL, 0.2), "VII": ps.tint(TEAL, 0.2)}
+TYPE_INK = {"I": BLUE, "VI": RED, "IV": TEAL, "outside": GREY}
 
 
 def fig02_pearson_plane():
@@ -280,31 +346,39 @@ def fig02_pearson_plane():
     ax.pcolormesh(gam, bet, idx, cmap=ListedColormap([TYPE_COLORS[k] for k in order]), vmin=-0.5, vmax=3.5,
                   shading="nearest", rasterized=True)
     g_line = np.linspace(-1.5, 1.5, 601)
-    ax.plot(g_line, [beta_type_iv_floor(g) for g in g_line], color=PURPLE, lw=1.4,
+    ax.plot(g_line, [beta_type_iv_floor(g) for g in g_line], color=PURPLE, lw=ps.LW,
             label="Type V: $\\beta$ = type IV floor (Ashworth eq 16)")
-    ax.plot(g_line, 3.0 + 1.5 * g_line ** 2, color=GREY, ls="--", lw=0.9, label="Type III line")
-    ax.plot(g_line, [bell_shape_floor(g) for g in g_line], color=GREY, ls=":", lw=0.9,
+    ax.plot(g_line, 3.0 + 1.5 * g_line ** 2, color=GREY, ls="--", lw=ps.LW_THIN, label="Type III line")
+    ax.plot(g_line, [bell_shape_floor(g) for g in g_line], color=GREY, ls=":", lw=ps.LW_THIN,
             label="Bell-shape floor (Ashworth eq 10)")
-    ax.plot([0.0, 0.0], [bell_shape_floor(0.0), 3.0], color=AMBER, lw=2.2, solid_capstyle="butt",
+    ax.plot([0.0, 0.0], [bell_shape_floor(0.0), 3.0], color=AMBER, lw=ps.LW, solid_capstyle="butt",
             label="Type II: $\\gamma$ = 0, built above the floor")
-    ax.plot([0.0, 0.0], [1.0, bell_shape_floor(0.0)], color=AMBER, lw=2.2, ls=(0, (1, 1)),
+    ax.plot([0.0, 0.0], [1.0, bell_shape_floor(0.0)], color=AMBER, lw=ps.LW, ls=(0, (1, 1)),
             label="Type II below the floor: refused")
     ax.plot([0.0], [3.0], color="black", marker="o", ms=3.5, ls="none", label="Gaussian ($\\gamma$ 0, $\\beta$ 3)")
-    offsets = {("arsenic", 100.0, 0): (6, -21), ("arsenic", 100.0, 45): (-8, -11),
-               ("boron", 40.0, 0): (5, -6), ("boron", 40.0, 45): (5, 2)}
+    # Anchor labels name species and tilt (energies are in the caption), set off the boundary curves.
+    notes = {("arsenic", 100.0, 0): dict(xytext=(6, -4), ha="left", va="center"),
+             ("arsenic", 100.0, 45): dict(xytext=(-3, 6), ha="right", va="bottom"),
+             ("boron", 40.0, 0): dict(xytext=(-0.62, 2.75), textcoords="data", ha="left", va="center",
+                                      arrowprops=dict(arrowstyle="-", lw=ps.LW_THIN, color=BLUE, shrinkA=1, shrinkB=2)),
+             ("boron", 40.0, 45): dict(xytext=(5, 2), ha="left", va="bottom")}
     symbol = {"arsenic": "As", "boron": "B"}
     for key, a in sorted(ASHWORTH_ANCHORS.items()):
         sp, e, tilt = key
         ax.plot([a["gamma"]], [a["beta"]], color=BLUE, **POINT, label="_anchor")
-        ax.annotate(f"{symbol[sp]} {e:.0f} keV {tilt}{DEG}", (a["gamma"], a["beta"]), xytext=offsets[key],
-                    textcoords="offset points", fontsize=6.5, color=BLUE)
+        kw = dict(textcoords="offset points")
+        kw.update(notes[key])
+        ax.annotate(f"{symbol[sp]} {tilt}{DEG}", (a["gamma"], a["beta"]), fontsize=7.5, color=BLUE, **kw)
     ax.plot([], [], color=BLUE, **POINT, label="Ashworth anchors (printed moments)")
-    for name, (g, b) in {"I": (0.95, 4.05), "VI": (-1.24, 5.85), "IV": (0.0, 5.6), "outside": (-1.0, 1.35)}.items():
-        ax.text(g, b, name if name != "outside" else "no distribution", fontsize=8, ha="center", va="center")
+    for name, (g, b), size in (("I", (0.95, 4.05), 10), ("VI", (-1.40, 6.4), 7.5), ("IV", (0.0, 5.6), 10),
+                               ("outside", (-1.0, 1.35), 8.5)):
+        ax.text(g, b, name if name != "outside" else "no distribution", fontsize=size,
+                color=TYPE_INK[name], ha="center", va="center")
     # Short labels on the boundary curves stand in for a legend.
-    for txt, (g, b), color in (("V", (1.33, 6.25), PURPLE), ("III", (-1.38, 5.6), GREY),
-                               ("floor", (1.17, 3.55), GREY), ("II", (0.08, 2.35), AMBER), ("G", (0.08, 3.12), "black")):
-        ax.text(g, b, txt, fontsize=7, color=color, ha="left", va="center")
+    for txt, (g, b), color, ha in (("V", (1.33, 6.25), PURPLE, "left"), ("III", (-1.02, 4.1), GREY, "center"),
+                                   ("floor", (1.17, 3.55), GREY, "left"), ("II", (0.08, 2.35), AMBER, "left"),
+                                   ("G", (0.0, 3.3), "black", "center")):
+        ax.text(g, b, txt, fontsize=7.5, color=color, ha=ha, va="center")
     ax.set_xlim(-1.5, 1.5)
     ax.set_ylim(1.0, 6.6)
     ax.set_xlabel("Skewness $\\gamma$")
@@ -338,28 +412,29 @@ def fig02_pearson_plane():
 
 def fig03_pearson_anchors():
     dose = 1e15
-    order = [("arsenic", 100.0, 45), ("arsenic", 100.0, 0), ("boron", 40.0, 45), ("boron", 40.0, 0)]
-    fig, axes = plt.subplots(2, 2, figsize=FOUR)
+    fig, axes = plt.subplots(1, 2, figsize=TWO)
     parts = []
-    for k, (ax, key) in enumerate(zip(axes.flat, order)):
-        a = ASHWORTH_ANCHORS[key]
-        x = np.linspace(0.0, 0.20 if key[0] == "arsenic" else 0.40, 4001)
-        cg = gaussian_profile(x, dose, a["Rp_um"], a["dRp_um"])
-        cp, info = build_profile(x, dose, a["Rp_um"], a["dRp_um"], a["gamma"], a["beta"])
-        ax.plot(x * 1e3, cp, color=BLUE, label=SN(info["model"]))
-        ax.plot(x * 1e3, cg, color=GREY, ls="--", label="Gaussian")
+    tilt_style = {45: (BLUE, "-"), 0: (RED, "-")}
+    for k, (ax, sp, e_kev, xmax) in enumerate(zip(axes, ("arsenic", "boron"), (100.0, 40.0), (0.20, 0.40))):
+        x = np.linspace(0.0, xmax, 4001)
+        for tilt in (45, 0):
+            a = ASHWORTH_ANCHORS[(sp, e_kev, tilt)]
+            color = tilt_style[tilt][0]
+            cg = gaussian_profile(x, dose, a["Rp_um"], a["dRp_um"])
+            cp, info = build_profile(x, dose, a["Rp_um"], a["dRp_um"], a["gamma"], a["beta"])
+            ax.plot(x * 1e3, cp, color=color, label=f"{SN(info['model'])}, {tilt}{DEG}")
+            ax.plot(x * 1e3, cg, color=color, ls="--", lw=ps.LW_THIN, label=f"Gaussian, {tilt}{DEG}")
+            parts.append(f"{sp} {e_kev:.0f} keV, {tilt} deg tilt: gamma {a['gamma']:+.3f}, beta {a['beta']:.3f}")
         ax.set_yscale("log")
-        ax.set_xlim(0, x[-1] * 1e3)
-        ax.set_ylim(1e15, 3e20)
+        ax.set_xlim(0, xmax * 1e3)
+        ax.set_ylim(1e15, 3e21)
         ax.set_xlabel(DEPTH_NM)
         ax.set_ylabel(CONC)
-        ax.legend(loc="upper right")
-        sym = SPECIES_SYMBOL[key[0]]
-        _label(ax, "abcd"[k], note=f"{sym}, {key[1]:.0f} keV, {key[2]}{DEG}", x=0.04, y=0.2)
-        parts.append(f"({'abcd'[k]}) {key[0]} {key[1]:.0f} keV, {key[2]} deg tilt: gamma {a['gamma']:+.3f}, "
-                     f"beta {a['beta']:.3f}")
-    _finish(fig, "Each Ashworth anchor built through the Pearson type its moments select, against the Gaussian; "
-            + "; ".join(parts) + ".",
+        ax.legend(loc="upper right", fontsize=7, handlelength=2.0, ncol=2, columnspacing=1.0)
+        _label(ax, "ab"[k], note=f"{SPECIES_SYMBOL[sp]}, {e_kev:.0f} keV", x=0.04, y=0.2)
+    _finish(fig, "Each Ashworth anchor built through the Pearson type its moments select (solid), against the Gaussian "
+            "of the same range and straggle (dashed), at tilts of 45 deg (blue) and 0 deg (vermillion): (a) As at "
+            "100 keV, (b) B at 40 keV; " + "; ".join(parts) + ".",
             "Ashworth, Oven and Mundin 1990 (four moments per anchor, figure captions). Dose 1e15 cm^-2. "
             "Computed by profiles.py, range_tables.py.")
     _save(fig, "fig03_pearson_anchors.png")
@@ -387,7 +462,7 @@ def fig04_three_moment_paths():
     for k, e_kev in enumerate((90.0, 100.0)):
         c, info = build_implant_profile_edgeworth(xd, "boron", e_kev, dose)
         bx.plot(xd * 1e3, c, color=(BLUE, TEAL)[k], ls=DASHES[k],
-                label=f"Edgeworth, {e_kev:.0f} keV, $\\gamma = {info['gamma']:+.2f}$")
+                label=f"{e_kev:.0f} keV, $\\gamma = {info['gamma']:+.2f}$")
     refused = []
     for e_kev in (200.0,):
         g_r = gibbons_moments("boron", e_kev)[2]
@@ -400,7 +475,7 @@ def fig04_three_moment_paths():
     bx.set_ylim(1e16, 3e20)
     bx.set_xlabel(DEPTH_NM)
     bx.set_ylabel(CONC)
-    bx.legend(loc="best", fontsize=6.5)
+    bx.legend(loc="upper right", fontsize=6.5)
     _label(bx, "b")
     _finish(fig, f"Boron from three Gibbons moments. (a) 40 keV, gamma {g:+.3f}: both constructions apply. "
             "(b) Past the joined limit only the Edgeworth form remains"
@@ -411,51 +486,51 @@ def fig04_three_moment_paths():
 
 
 def fig05_trim_measurements():
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=TWO)
+    fig, (ax, ax2, bx) = plt.subplots(1, 3, figsize=(ps.DOUBLE, 2.4), gridspec_kw={"width_ratios": [1, 1, 1.2]})
     colors = {"boron": BLUE, "phosphorus": RED, "arsenic": TEAL}
     markers = {"boron": "o", "phosphorus": "s", "arsenic": "^"}
-    for sp, color in colors.items():
-        band = sorted(e for (s, e) in TRIM_RUNS if s == sp and e <= LOW_ENERGY_KEV)
-        t = TABLE_8_1_NM[sp]
-        es = np.array(sorted(t)[:4], dtype=float)
-        for idx, key, ls, what in ((0, "Rp_um", "-", "range"), (1, "dRp_um", "--", "straggle")):
+    for panel, (idx, key, what) in zip((ax, ax2), ((0, "Rp_um", "range"), (1, "dRp_um", "straggle"))):
+        for sp, color in colors.items():
+            band = sorted(e for (s, e) in TRIM_RUNS if s == sp and e <= LOW_ENERGY_KEV)
+            t = TABLE_8_1_NM[sp]
+            es = np.array(sorted(t)[:4], dtype=float)
             fit = np.polyfit(np.log(es), np.log([t[int(e)][idx] for e in es]), 1)
             ratio = [np.exp(np.polyval(fit, np.log(e))) * 1e-3 / TRIM_RUNS[(sp, e)][key] for e in band]
-            ax.plot(band, ratio, ls, color=color, marker=markers[sp], markersize=3, markerfacecolor="white",
-                    markeredgewidth=0.7, label=f"{SPECIES_SYMBOL[sp]} {what}")
-    ax.axhline(1.0, color="black", lw=0.6)
-    ax.set_xscale("log")
-    ax.set_xlim(0.4, 12)
-    ax.set_ylim(0.25, 2.4)
-    ax.set_yticks([0.3, 0.5, 0.7, 1.0, 1.5, 2.0])
-    ax.set_yticklabels(["0.3", "0.5", "0.7", "1.0", "1.5", "2.0"])
-    ax.yaxis.set_minor_formatter(NullFormatter())
-    ax.set_xlabel("Energy $E$ (keV)")
-    ax.set_ylabel("Table 8.1 extrapolated / TRIM")
-    ax.legend(loc="best", fontsize=6.5, ncol=2, columnspacing=0.8, handlelength=2.0)
+            panel.plot(band, ratio, "-", color=color, marker=markers[sp], markersize=3, markerfacecolor="white",
+                       markeredgewidth=0.7, label=f"{SPECIES_SYMBOL[sp]} {what}")
+        panel.axhline(1.0, color="black", lw=ps.LW_THIN)
+        panel.set_xscale("log")
+        panel.set_xlim(0.4, 12)
+        panel.set_ylim(0.25, 2.4)
+        panel.set_yticks([0.3, 0.5, 0.7, 1.0, 1.5, 2.0])
+        panel.set_yticklabels(["0.3", "0.5", "0.7", "1.0", "1.5", "2.0"])
+        panel.yaxis.set_minor_formatter(NullFormatter())
+        panel.set_xlabel("Energy $E$ (keV)")
+        panel.set_ylabel(f"Extrapolated / TRIM {what}")
+        panel.legend(loc="upper right", fontsize=7)
     _label(ax, "a", x=0.03, y=0.12)
+    _label(ax2, "b", x=0.03, y=0.12)
 
     gg = np.linspace(-1.0, 1.0, 400)
-    bx.plot(gg, [gibbons_beta(g) for g in gg], color=BLUE, label="Gibbons kurtosis, Ryssel eq 11")
+    bx.plot(gg, [gibbons_beta(g) for g in gg], color=BLUE, label="Gibbons, eq 11")
     bx.plot(gg, [beta_type_iv_floor(g) for g in gg], color=GREY, ls="--", label="Type IV floor")
     meas = {k: v for k, v in TRIM_RUNS.items() if "beta" in v}
     for k, v in sorted(meas.items()):
-        bx.plot([v["gamma"]], [v["beta"]], color=BLUE, **POINT, label="_m")
+        bx.plot([v["gamma"]], [v["beta"]], color=RED, **POINT, label="_m")
         right = v["gamma"] > 0
-        bx.annotate(TX(f"{SPECIES_SYMBOL[k[0]]} {k[1]:g} keV: {gibbons_beta(v['gamma']) / v['beta'] - 1.0:+.1%}"),
-                    (v["gamma"], v["beta"]), xytext=(0.97, 0.08) if right else (-5, -3),
-                    textcoords="axes fraction" if right else "offset points", fontsize=7,
-                    ha="right", va="center", arrowprops=dict(arrowstyle="-", lw=0.5, shrinkB=3) if right else None)
-    bx.plot([], [], color=BLUE, **POINT, label="TRIM measured kurtosis")
-    bx.set_xlim(-1.0, 1.0)
+        bx.annotate(TX(f"{SPECIES_SYMBOL[k[0]]} {k[1]:g} keV\n{gibbons_beta(v['gamma']) / v['beta'] - 1.0:+.1%}"),
+                    (v["gamma"], v["beta"]), xytext=(6, -2) if right else (-6, -2), textcoords="offset points",
+                    fontsize=7, ha="left" if right else "right", va="center", color=RED)
+    bx.plot([], [], color=RED, **POINT, label="TRIM runs")
+    bx.set_xlim(-1.0, 1.3)
     bx.set_ylim(2.4, 4.6)
     bx.set_xlabel("Skewness $\\gamma$")
     bx.set_ylabel("Kurtosis $\\beta$")
-    bx.legend(loc="upper center", fontsize=6.5)
-    _label(bx, "b", x=0.03, y=0.12)
-    _finish(fig, "Local TRIM runs. (a) Table 8.1 run below its 10 keV floor, as a ratio to TRIM; "
-            "(b) the one estimated moment, the kurtosis, against measurement; the percentages are how far eq 11 reads "
-            "above each measured value.",
+    bx.legend(loc="upper center", fontsize=6.5, handlelength=1.6)
+    _label(bx, "c", x=0.03, y=0.12)
+    _finish(fig, "Local TRIM runs. (a) Table 8.1 range run below its 10 keV floor, as a ratio to TRIM; (b) the same for "
+            "the straggle; (c) the one estimated moment, the kurtosis, against measurement; the percentages are how "
+            "far eq 11 reads above each measured value.",
             "local SRIM-2008 TRIM runs (conditions in range_tables.py); ICF Table 8.1 (log-log fit to its "
             "four lowest entries); Gibbons eq via Ryssel eq 11. Computed by range_tables.py, profiles.py.")
     _save(fig, "fig05_trim_measurements.png")
@@ -475,8 +550,8 @@ def fig06_masking():
     ax.axvspan(0, xm * 1e3, color=SHADE, lw=0, zorder=0)
     ax.plot(x * 1e3, gaussian_profile(x, q, rp50, drp50), color=BLUE, label="As, 50 keV")
     ax.plot(x * 1e3, gaussian_profile(x, q, rp80, drp80), color=RED, ls="--", label="As, 80 keV")
-    ax.axvline(xm * 1e3, color="black", lw=0.8, ls="-.", label=f"mask edge, $x_m = {xm * 1e3:.0f}$ nm")
-    ax.axhline(cb, color=GREY, lw=0.8, ls=":", label="channel doping")
+    ax.axvline(xm * 1e3, color="black", lw=ps.LW_THIN, ls="-.", label=f"mask edge, $x_m = {xm * 1e3:.0f}$ nm")
+    ax.axhline(cb, color=GREY, lw=ps.LW_THIN, ls=":", label="channel doping")
     ax.set_yscale("log")
     ax.set_xlim(0, 250)
     ax.set_ylim(1e14, 1e23)
@@ -493,16 +568,21 @@ def fig06_masking():
     c2d, info = masked_implant_2d(xl, gaussian_profile(y, 1e15, rp, drp), source="gibbons1975", **lat)
     rel = c2d / c2d.max()
     bx.axvspan(xl[0] * 1e3, 0.0, color=SHADE, lw=0, zorder=0)
-    levels = [1e-3, 1e-2, 1e-1, 0.5]
-    cs = bx.contour(xl * 1e3, y * 1e3, rel, levels=levels, colors=[GREY, TEAL, RED, BLUE], linewidths=1.0)
-    # One label per level, on the contour point nearest the projected range inside the frame (off the edges).
+    levels = [1e-3, 1e-2, 1e-1, 0.5, 0.9]
+    cmap = matplotlib.colormaps[ps.CMAP]
+    colors = [cmap(v) for v in np.linspace(0.0, 0.78, len(levels))]
+    bx.contourf(xl * 1e3, y * 1e3, rel, levels=levels + [1.0], colors=[ps.tint(c, 0.28) for c in
+                [matplotlib.colors.to_hex(cc) for cc in colors] + [matplotlib.colors.to_hex(colors[-1])]],
+                zorder=0.5)
+    cs = bx.contour(xl * 1e3, y * 1e3, rel, levels=levels, colors=colors, linewidths=ps.LW)
+    # One label per level, on the contour point just below the projected-range line, inside the frame.
     spots = []
     for segs in cs.allsegs:
         v = np.vstack(segs)
         v = v[(v[:, 0] > -100.0) & (v[:, 0] < 60.0)]
-        spots.append(tuple(v[np.argmin(np.abs(v[:, 1] - rp * 1e3))]))
-    bx.clabel(cs, fmt={lv: f"{lv:g}" for lv in levels}, fontsize=6.5, manual=spots)
-    bx.axhline(rp * 1e3, color="black", lw=0.6, ls=":")
+        spots.append(tuple(v[np.argmin(np.abs(v[:, 1] - rp * 1e3 - 16.0))]))
+    bx.clabel(cs, fmt={lv: f"{lv:g}" for lv in levels}, fontsize=7, manual=spots)
+    bx.axhline(rp * 1e3, color="black", lw=ps.LW_THIN, ls=":")
     bx.invert_yaxis()
     bx.set_xlabel("Lateral position $x$ (nm)")
     bx.set_ylabel("Depth $y$ (nm)")
@@ -574,9 +654,11 @@ def fig08_damage():
     thr = [amorphization_dose_cm2(nsn[sp]) for sp in order]
     ax.bar(range(3), thr, color=[BLUE, RED, TEAL], width=0.55, edgecolor="black", linewidth=0.5,
            label="amorphization dose, eq 8.34")
-    ax.axhline(used, color="black", ls="--", lw=0.8, label="section 8.9 example dose")
+    ax.axhline(used, color="black", ls="--", lw=ps.LW_THIN, label="section 8.9 example dose")
     for k, t in enumerate(thr):
-        ax.annotate(_tex_e(t), (k, t), xytext=(0, 2), textcoords="offset points", ha="center", fontsize=7)
+        inside = t < used          # a bar below the example-dose line carries its value inside, clear of the line
+        ax.annotate(_tex_e(t), (k, t), xytext=(0, -3 if inside else 2), textcoords="offset points", ha="center",
+                    va="top" if inside else "bottom", fontsize=7, color="white" if inside else "black")
     ax.set_yscale("log")
     ax.set_ylim(8e12, 2e16)
     ax.set_xticks(range(3))
@@ -586,29 +668,35 @@ def fig08_damage():
     ax.legend(loc="upper right", fontsize=7)
     _label(ax, "a")
 
-    rows = []
-    for sp, color in zip(order, (BLUE, RED, TEAL)):
-        for k, e_kev in enumerate((10.0, 100.0, 200.0)):
-            rp_um, _ = range_statistics(sp, e_kev)
-            rows.append((sp, e_kev, stopping_time_s(sp, e_kev, rp_um * 1e3), color))
+    # (b) A timeline of the stages: stopping, cascade recombination, anneal (rows), time on a log axis.
     mk = {"boron": "o", "phosphorus": "s", "arsenic": "^"}
-    for i, (sp, e_kev, t, color) in enumerate(rows):
-        bx.plot([t], [i], color=color, marker=mk[sp], markersize=4, ls="none", label=sp if e_kev == 10.0 else "_s")
-    bx.axvspan(1.0, 1e3, color=SHADE, lw=0, zorder=0)
-    bx.text(30.0, 8.6, "anneal", ha="center", fontsize=7)
-    bx.axvline(1e-11, color=GREY, ls=":", lw=0.8)
-    bx.text(1.5e-11, 8.6, "cascade recombination", fontsize=7)
+    sub = {"boron": 2.25, "phosphorus": 2.0, "arsenic": 1.75}      # one sub-row per species inside the stopping row
+    times = []
+    for sp, color in zip(order, (BLUE, RED, TEAL)):
+        for e_kev in (10.0, 100.0, 200.0):
+            rp_um, _ = range_statistics(sp, e_kev)
+            t = stopping_time_s(sp, e_kev, rp_um * 1e3)
+            times.append(t)
+            bx.plot([t], [sub[sp]], color=color, marker=mk[sp], markersize=4, ls="none",
+                    label=sp if e_kev == 10.0 else "_s")
+    bx.plot([1.0, 1e3], [0.0, 0.0], color=AMBER, lw=ps.LW_THIN, marker="|", markersize=7, label="_anneal")
+    bx.barh(0.0, 1e3 - 1.0, left=1.0, height=0.45, color=ps.tint(AMBER, 0.3), lw=0, zorder=0)
+    bx.plot([1e-11], [1.0], color=PURPLE, marker="|", markersize=10, markeredgewidth=ps.LW, ls="none", label="_cascade")
+    _tag(bx, 6e-13, 2.0, f"{min(times) * 1e12:.2g} to {max(times) * 1e12:.2g} ps", "black", fontsize=7)
+    _tag(bx, 4e-11, 1.0, "about $10^{-11}$ s", PURPLE, fontsize=7)
+    _tag(bx, 30.0, 0.4, "1 to $10^3$ s", "black", fontsize=7, ha="center", va="bottom")
     bx.set_xscale("log")
     bx.set_xlim(1e-14, 1e4)
-    bx.set_ylim(-0.8, 9.4)
-    bx.set_yticks(range(len(rows)))
-    bx.set_yticklabels([f"{e:.0f} keV" for _, e, _, _ in rows], fontsize=7)
-    bx.tick_params(axis="y", which="minor", left=False, right=False)
+    bx.set_ylim(-0.7, 2.7)
+    bx.set_yticks([0.0, 1.0, 2.0])
+    bx.set_yticklabels(["anneal", "cascade\nrecombination", "ion\nstopping"], fontsize=7)
+    bx.tick_params(axis="y", which="both", left=False, right=False)
     bx.set_xlabel("Time $t$ (s)")
-    bx.legend(loc="center right", fontsize=7)
+    bx.legend(loc="lower left", fontsize=7, handlelength=1.0)
     _label(bx, "b", x=0.03, y=0.97)
     _finish(fig, "Implant damage. (a) Amorphization threshold at 100 keV against the 5e13 cm^-2 of the section 8.9 "
-            "example; (b) stopping time, eq 8.33, against the later timescales.",
+            "example; (b) timeline of the stages: stopping time, eq 8.33, at 10, 100 and 200 keV, then cascade recombination "
+            "and the anneal.",
             "ICF eqs 8.33-8.34, section 8.8 timescales; nuclear stopping from the Gibbons sheets at 100 keV "
             "(boron 1/25 of phosphorus, order stated); ranges ICF Table 8.1. Computed by damage.py.")
     _save(fig, "fig08_damage.png")
@@ -617,30 +705,60 @@ def fig08_damage():
 # ---------------------------------------------------------------- 4 diffusion
 SET_STYLE = {"icf": (BLUE, "-"), "fair1981": (RED, "--"), "fahey1989_suprem": (TEAL, "-."),
              "haddara2000": (AMBER, ":")}
+DOPANT_COLOR = {"boron": BLUE, "phosphorus": RED, "arsenic": TEAL, "antimony": AMBER}
+SET_DASH = {"fair1981": "--", "fahey1989_suprem": "-.", "haddara2000": ":"}
 
 
 def fig09_diffusivity_sets():
-    fig, axes = plt.subplots(2, 2, figsize=FOUR, sharex=True)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=TWO)
     t = np.linspace(800.0, 1200.0, 161)
-    for k, (ax, sp) in enumerate(zip(axes.flat, ("boron", "phosphorus", "arsenic", "antimony"))):
-        for name, s in DIFFUSIVITY_SETS.items():
-            if sp not in s.components:
+    dopants = ("boron", "phosphorus", "arsenic", "antimony")
+
+    def curve(sp, name):
+        s = DIFFUSIVITY_SETS[name]
+        lo, hi = s.temp_range_c.get(sp, (t[0], t[-1]))
+        tt = t[(t >= lo) & (t <= hi)]
+        return tt, np.array([intrinsic_diffusivity(sp, tc, set=name) for tc in tt]), (lo, hi)
+
+    # (a) The default set for all four dopants.
+    for sp in dopants:
+        tt, d, _ = curve(sp, "icf")
+        ax.plot(tt, d, color=DOPANT_COLOR[sp], label=sp)
+    ax.set_yscale("log")
+    ax.set_xlim(800, 1200)
+    ax.set_ylim(1e-19, 1e-11)
+    ax.set_xlabel(TEMP_C)
+    ax.set_ylabel("Diffusivity $D$ (cm$^2$/s)")
+    ax.legend(loc="lower right", fontsize=7)
+    _label(ax, "a", note=TX("set icf"))
+    # (b) Every other set as a ratio to icf, per dopant: a ratio of 1 means the sets agree.
+    for sp in dopants:
+        _, d0, _ = curve(sp, "icf")
+        for name in DIFFUSIVITY_SETS:
+            if name == "icf" or sp not in DIFFUSIVITY_SETS[name].components:
                 continue
-            lo, hi = s.temp_range_c.get(sp, (t[0], t[-1]))
-            tt = t[(t >= lo) & (t <= hi)]
-            color, ls = SET_STYLE[name]
-            ax.plot(tt, [intrinsic_diffusivity(sp, tc, set=name) for tc in tt], color=color, ls=ls,
-                    label=SN(name) + (f" ({lo:.0f}-{hi:.0f} {DEG}C only)" if sp in s.temp_range_c else ""))
-        ax.set_yscale("log")
-        ax.set_xlim(800, 1200)
-        ax.set_ylim(1e-19, 1e-11)
-        ax.set_ylabel("Diffusivity $D$ (cm$^2$/s)")
-        ax.legend(loc="lower right", fontsize=7)
-        _label(ax, "abcd"[k], note=sp)
-    for ax in axes[1]:
-        ax.set_xlabel(TEMP_C)
-    _finish(fig, "Intrinsic diffusivity of (a) boron, (b) phosphorus, (c) arsenic and (d) antimony from the four "
-            "named sets, never mixed; haddara2000 only over its own range.",
+            tt, d, (lo, hi) = curve(sp, name)
+            t0 = curve(sp, "icf")[0]
+            ratio = d / np.array([d0[np.argmin(np.abs(t0 - tc))] for tc in tt])
+            bx.plot(tt, ratio, color=DOPANT_COLOR[sp], ls=SET_DASH[name], label=f"{sp}, {SN(name)}"
+                    + (f" ({lo:.0f}-{hi:.0f} {DEG}C only)" if sp in DIFFUSIVITY_SETS[name].temp_range_c else ""))
+    bx.axhline(1.0, color="black", lw=ps.LW_THIN)
+    bx.set_yscale("log")
+    bx.set_xlim(800, 1200)
+    bx.set_ylim(0.45, 4.0)
+    bx.set_yticks([0.5, 1.0, 2.0, 4.0])
+    bx.set_yticklabels(["0.5", "1", "2", "4"])
+    bx.yaxis.set_minor_formatter(NullFormatter())
+    bx.set_xlabel(TEMP_C)
+    bx.set_ylabel(f"$D$ of the set / $D$ of {SN('icf')}")
+    bx.text(0.97, 0.30, "P and Sb: all sets agree", transform=bx.transAxes, ha="right", va="top", fontsize=7)
+    handles = [plt.Line2D([], [], color="black", ls=ls, label=SN(name)) for name, ls in SET_DASH.items()]
+    bx.legend(handles=handles, loc="upper right", fontsize=7, title="line style", title_fontsize=7)
+    _label(bx, "b", y=0.12)
+    _finish(fig, "Intrinsic diffusivity from the four named sets, never mixed (sets differ by dopant). (a) The default "
+            "set icf for boron, phosphorus, arsenic and antimony; (b) each other set divided by icf, per dopant "
+            "(colours of panel a): fair1981 and fahey1989_suprem for B, As, Sb and P, haddara2000 for boron over its "
+            "own range only. Phosphorus and antimony sit at 1 (the sets agree to 0.3 %).",
             "icf = ICF Table 7.3 (default); fair1981 = Fair 1981 Tables 7.2-7.3; fahey1989_suprem = Fahey "
             "et al. 1989 Table IV; haddara2000 = Haddara et al. 2000 eq 4 (boron). Eq 7.45, constants mode exact. "
             "Computed by diffusivity.py.")
@@ -658,7 +776,7 @@ def fig10_predep_drivein():
     ax.plot(xa * 1e3, erfc_predep_profile(xa, cs_ss, d950 * t_pre), color=BLUE,
             label="erfc predeposition, $C_s = 2.5\\times 10^{20}$ cm$^{-3}$")
     ax.set_yscale("log")
-    ax.set_xlim(0, 20)
+    ax.set_xlim(0, 10)
     ax.set_ylim(1e16, 5e20)
     ax.set_xlabel(DEPTH_NM)
     ax.set_ylabel(CONC)
@@ -666,7 +784,7 @@ def fig10_predep_drivein():
     _label(ax, "a", y=0.12)
     xb = np.linspace(0.0, 4.0, 2001)
     bx.plot(xb, gaussian_drivein_profile(xb, q, dt_di), color=BLUE, label="Gaussian drive-in")
-    bx.axhline(cb, color=GREY, ls=":", lw=0.8, label="substrate doping")
+    bx.axhline(cb, color=GREY, ls=":", lw=ps.LW_THIN, label="substrate doping")
     bx.plot([xj], [cb], color="black", marker="o", markersize=3.5, ls="none",
             label=f"junction, $x_j = {xj:.2f}$ $\\mu$m")
     bx.set_yscale("log")
@@ -688,14 +806,14 @@ def fig11_extrinsic():
     fig, (ax, bx) = plt.subplots(1, 2, figsize=TWO)
     xf = np.linspace(0.0, 0.5, 501)
     box = np.where(xf <= 0.1, 2e20, 0.0)
-    ax.plot(xf * 1e3, box, color=GREY, ls=":", lw=0.9, label="initial box")
+    ax.plot(xf * 1e3, box, color=GREY, ls=":", lw=ps.LW_THIN, label="initial box")
     for (name, field, scale), color, ls in zip((("with the field", True, 1.0), ("no field", False, 1.0),
                                                 ("no field, $2\\times D$", False, 2.0)), (BLUE, RED, TEAL),
                                                ("-", "--", "-.")):
         dfun = concentration_dependent_d("phosphorus", 1000.0, NI_1000C, field=field, scale=scale)
         c, _ = diffuse_variable(xf, box, dfun, 900.0)
         ax.plot(xf * 1e3, c, color=color, ls=ls, label=name)
-    ax.axhline(NI_1000C, color=GREY, ls="--", lw=0.7, label=f"$n_i$ at 1000 {DEG}C")
+    ax.axhline(NI_1000C, color=GREY, ls="--", lw=ps.LW_THIN, label=f"$n_i$ at 1000 {DEG}C")
     ax.set_yscale("log")
     ax.set_xlim(0, 450)
     ax.set_ylim(1e17, 5e20)
@@ -734,7 +852,7 @@ def fig12_solver_startup():
     exact4 = semi_discrete_exact(grid.faces_um, c0, d, F8_T)
     fig, (ax, bx, cx) = plt.subplots(1, 3, figsize=(ps.DOUBLE, 2.4))
     xc = grid.centres_um
-    ax.plot(xc, exact4, color=GREY, lw=2.4, alpha=0.5, label="exact")
+    ax.plot(xc, exact4, color=GREY, lw=ps.LW, label="exact")
     for startup, (color, ls) in STARTUP_STYLE.items():
         c, _ = diffuse_fvm(grid, c0, d, F8_T, 4, startup=startup)
         ax.plot(xc, c, color=color, ls=ls, marker=".", markersize=2.5, label=SN(startup))
@@ -749,8 +867,7 @@ def fig12_solver_startup():
     for startup, (color, ls) in STARTUP_STYLE.items():
         mins = [min(0.0, diffuse_fvm(grid, c0, d, k * dt, int(k), startup=startup)[0].min()) for k in ks]
         bx.plot(ks, mins, color=color, ls=ls, label=SN(startup))
-    bx.axhline(0.0, color="black", lw=0.6)
-    bx.legend(handles=ax.get_lines(), loc="lower right", fontsize=6.5)   # one legend for all three panels
+    bx.axhline(0.0, color="black", lw=ps.LW_THIN)
     bx.set_xlabel("Steps taken $k$ ($\\Delta t = T/4$)")
     bx.set_ylabel("Minimum $C/C_0$")
     _label(bx, "b", y=0.12)
@@ -761,12 +878,13 @@ def fig12_solver_startup():
         cx.plot(ns, err, color=color, ls=ls, marker="o", markersize=2.5, markerfacecolor="white",
                 markeredgewidth=0.6, label=SN(startup))
     ref = 2e-3 * (ns / 16.0) ** -2.0
-    cx.plot(ns, ref, color="black", lw=0.6, ls=":", label="slope -2")
+    cx.plot(ns, ref, color="black", lw=ps.LW_THIN, ls=":", label="slope -2")
     cx.text(110.0, 1.2e-4, "slope $-2$", fontsize=7)
     cx.set_xscale("log")
     cx.set_yscale("log")
     cx.set_xlabel("Steps over $T$, $n$")
     cx.set_ylabel("Max-norm error")
+    cx.legend(handles=ax.get_lines(), loc="upper right", fontsize=7)   # one legend for all three panels
     _label(cx, "c", y=0.12)
     _finish(fig, "Finite-volume solver start-up on a sharp box: plain Crank-Nicolson (none) rings, the backward-Euler "
             "start-ups damp it. (a) After 4 steps, against the exact semi-discrete solution; (b) negative values (0 if none); (c) time error against n.",
@@ -788,9 +906,11 @@ def fig13_ted_closed_forms():
         if row["kind"] == "model":
             ax.plot([tc], [lo], color=RED, **dict(POINT, markersize=4.5), label="_stolk")
         else:
-            ax.plot([tc, tc], [lo, hi], color=RED, lw=3.5, alpha=0.4, solid_capstyle="butt", label="_stolk_band")
+            ax.plot([tc, tc], [lo, hi], color=RED, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
+                    label="_stolk_band")
     ax.plot([], [], color=RED, **dict(POINT, markersize=4.5), label="Stolk et al. 1997, model (printed)")
-    ax.plot([], [], color=RED, lw=3.5, alpha=0.4, label="Stolk et al. 1997, experiments")
+    ax.plot([], [], color=RED, lw=ps.LW, marker="_", markersize=6, markeredgewidth=ps.LW,
+            label="Stolk et al. 1997, experimental range")
     ax.set_yscale("log")
     ax.set_xlim(650, 1050)
     ax.set_xlabel(TEMP_C)
@@ -837,13 +957,13 @@ def fig14_ted_inversion():
     for c, color in ((c_hot, RED), (c_cold, BLUE)):
         ax.plot([_cross(x, c, 1e17) * 1e3], [1e17], color=color, marker="o", markersize=3.5, ls="none",
                 label="_x17")
-    ax.axhline(1e17, color=GREY, lw=0.6, ls="--")
+    ax.axhline(1e17, color=GREY, lw=ps.LW_THIN, ls="--")
     ax.set_yscale("log")
     ax.set_xlim(0, 400)
     ax.set_ylim(1e16, 1e19)
     ax.set_xlabel(DEPTH_NM)
     ax.set_ylabel(CONC)
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper right", fontsize=7, handlelength=1.8)
     _finish(fig, f"TED temperature inversion: boron 10 keV, 5e13 cm^-2; the colder anneal moves boron further. "
             f"Total Dt {_e(dt_hot, 3)} cm^2 at 1000 C for 10 s, {_e(dt_cold, 3)} cm^2 at 800 C for 120 s.",
             "ICF figure 8.35 claims, figure 8.47 box model; implant is the repository's stated stand-in. "
@@ -900,13 +1020,23 @@ def fig16_electrical_readout():
     for who, color in (("phosphorus", BLUE), ("arsenic", TEAL), ("boron", RED)):
         r = mobility(who, n, model="masetti1983")
         ax.plot(n, r.mu_cm2Vs, color=color, ls="--", label=f"{SN('masetti1983')}, {r.row} row")
+        if who == "phosphorus":
+            mu_e = float(r.mu_cm2Vs[0])
+        if who == "boron":
+            mu_h = float(r.mu_cm2Vs[0])
+    # Carriers are named at the curves; the legend only keys line style and dopant colour.
+    _tag(ax, 1.4e14, mu_e * 1.06, "electrons (P, As)", "black", fontsize=7.5, va="bottom")
+    _tag(ax, 1.4e14, mu_h * 1.1, "holes (B)", "black", fontsize=7.5, va="bottom")
+    keys = [plt.Line2D([], [], color=c, label=w) for w, c in (("P", BLUE), ("As", TEAL), ("B", RED))]
+    keys += [plt.Line2D([], [], color="black", ls=ls, label=SN(nm)) for nm, ls in
+             (("caughey_thomas1967", "-"), ("masetti1983", "--"))]
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(1e14, 1e20)
     ax.set_ylim(30, 2000)
     ax.set_xlabel("Doping $N$ (cm$^{-3}$)")
     ax.set_ylabel("Mobility $\\mu$ (cm$^2$ V$^{-1}$ s$^{-1}$)")
-    ax.legend(loc="lower left", fontsize=6.5)
+    ax.legend(handles=keys, loc="lower left", fontsize=7, handlelength=1.8, labelspacing=0.25)
     _label(ax, "a", x=0.90)
 
     cs, cb, dt = 4e17, 1e15, 3.7e-9
@@ -916,9 +1046,9 @@ def fig16_electrical_readout():
     xj = junction_depth_on_grid(xg, c_well, cb)
     rs = {m: sheet_resistance_ohm_sq(xg, c_well, cb, mobility_model("boron", m))
           for m in ("caughey_thomas1967", "masetti1983")}
-    bx.fill_between(xg, cb, c_well, where=(c_well > cb), color="#e3ebf5", lw=0, zorder=0)
+    bx.fill_between(xg, cb, c_well, where=(c_well > cb), color=ps.tint(BLUE, 0.2), lw=0, zorder=0)
     bx.plot(xg, c_well, color=BLUE, label=f"boron well, $x_j = {xj:.2f}$ $\\mu$m")
-    bx.axhline(cb, color=GREY, ls=":", lw=0.8, label="background doping")
+    bx.axhline(cb, color=GREY, ls=":", lw=ps.LW_THIN, label="background doping")
     for m, ls in (("caughey_thomas1967", "-"), ("masetti1983", "--")):
         bx.plot([], [], color="black", ls=ls, label=f"$R_s = {rs[m]:.0f}$ $\\Omega$/sq, {SN(m)}")
     bx.set_yscale("log")

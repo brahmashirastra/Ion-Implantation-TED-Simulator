@@ -164,9 +164,9 @@ straggle. The Type II and V moments are own-construction vectors (D-8). Computed
 
 ![Ashworth anchors](docs/figures/fig03_pearson_anchors.png)
 
-**Figure 3.** The four Ashworth anchor implants at 1e15 cm⁻², each built through the Pearson type its moments select
-(solid) against the Gaussian of the same range and straggle (dashed): (a) As at 100 keV and 45°, (b) As at 100 keV
-and 0°, (c) B at 40 keV and 45°, (d) B at 40 keV and 0°. The four moments of each anchor are those printed in the
+**Figure 3.** The four Ashworth anchor implants at 1e15 cm⁻², one panel per ion: (a) As at 100 keV, (b) B at 40 keV.
+Each is built through the Pearson type its moments select (solid) against the Gaussian of the same range and straggle
+(dashed), at a tilt of 45° (blue) and of 0° (vermillion). The four moments of each anchor are those printed in the
 Ashworth, Oven and Mundin figure captions. Computed by `profiles.py` and `range_tables.py`.
 [PDF](docs/figures/fig03_pearson_anchors.pdf)
 
@@ -180,9 +180,9 @@ and that curve is not drawn. Computed by `profiles.py` and `range_tables.py`.
 
 ![Local TRIM runs](docs/figures/fig05_trim_measurements.png)
 
-**Figure 5.** Local TRIM runs (SRIM-2008, conditions in `range_tables.py`) as a check on the tables. (a) Table 8.1,
-extrapolated below its 10 keV floor by a log-log fit to its four lowest entries, divided by the TRIM range and
-straggle of B, P and As; the extrapolation misses the runs. (b) The Gibbons kurtosis expression (via Ryssel eq 11)
+**Figure 5.** Local TRIM runs (SRIM-2008, conditions in `range_tables.py`) as a check on the tables. Table 8.1,
+extrapolated below its 10 keV floor by a log-log fit to its four lowest entries, divided by the TRIM range (a) and
+straggle (b) of B, P and As; the extrapolation misses the runs. (c) The Gibbons kurtosis expression (via Ryssel eq 11)
 reads 5.7 % and 7.7 % high against the two runs that measured the kurtosis. Computed by `range_tables.py` and
 `profiles.py`. [PDF](docs/figures/fig05_trim_measurements.pdf)
 
@@ -202,7 +202,7 @@ the depth profile times an erfc lateral factor, with the lateral straggle taken 
 
 **Figure 6.** (a) Arsenic through a gate mask sized by eq 8.16 (shaded); at 80 keV 2.1e13 cm⁻² passes the mask, at
 50 keV 3.1e9 cm⁻² (eq 8.19). (b) Phosphorus at 50 keV around an opaque edge, with the mask over x < 0: contours of
-C/C_peak, lateral set `gibbons1975` (dR_perp / sqrt 2, D-5) and the Furukawa erfc model. Source: ICF eqs 8.15-8.21
+C/C_peak at 0.001, 0.01, 0.1, 0.5 and 0.9, lateral set `gibbons1975` (dR_perp / sqrt 2, D-5) and the Furukawa erfc model. Source: ICF eqs 8.15-8.21
 and Table 8.1. Computed by `masking.py`, `lateral.py` and `range_tables.py`.
 [PDF](docs/figures/fig06_masking.pdf)
 
@@ -227,8 +227,9 @@ stopping time (eq 8.33).
 ![Damage](docs/figures/fig08_damage.png)
 
 **Figure 8.** (a) The dose that amorphizes silicon at 100 keV, 3.4e15 cm⁻² for boron, 1.3e14 for phosphorus and
-3.5e13 for arsenic (eq 8.34), against the 5e13 cm⁻² of the section 8.9 example (dashed). (b) The stopping time of
-eq 8.33 at 10, 100 and 200 keV against the cascade recombination and anneal timescales of section 8.8. Nuclear
+3.5e13 for arsenic (eq 8.34), against the 5e13 cm⁻² of the section 8.9 example (dashed). (b) A timeline of the stages
+on a log time axis: the stopping time of eq 8.33 at 10, 100 and 200 keV (left to right in each species row), then
+the cascade recombination and the anneal timescales of section 8.8. Nuclear
 stopping comes from the Gibbons sheets at 100 keV (boron taken as 1/25 of phosphorus, the order the text states) and
 the ranges from ICF Table 8.1. Computed by `damage.py`. [PDF](docs/figures/fig08_damage.pdf)
 
@@ -246,11 +247,12 @@ also has predeposition and drive-in, field-enhanced diffusion, and explicit and 
 
 ![Diffusivity sets](docs/figures/fig09_diffusivity_sets.png)
 
-**Figure 9.** Intrinsic diffusivity of (a) boron, (b) phosphorus, (c) arsenic and (d) antimony from each named set,
-never mixed (eq 7.45, constants mode `exact`). The sets are `icf` from ICF Table 7.3 (default),
-`fair1981` from Fair 1981 Tables 7.2-7.3, `fahey1989_suprem` from Fahey et al. 1989 Table IV, and `haddara2000` from
-Haddara et al. 2000 eq 4. `haddara2000` has boron only and is drawn only over its 850 to 1000 °C range. Computed by
-`diffusivity.py`. [PDF](docs/figures/fig09_diffusivity_sets.pdf)
+**Figure 9.** Intrinsic diffusivity from the named sets, never mixed (eq 7.45, constants mode `exact`). (a) The
+default set `icf` (ICF Table 7.3) for boron, phosphorus, arsenic and antimony. (b) Each other set divided by `icf`,
+per dopant (colours as in (a)): `fair1981` (Fair 1981 Tables 7.2-7.3) and `fahey1989_suprem` (Fahey et al. 1989
+Table IV) for B, As, Sb and P, and `haddara2000` (Haddara et al. 2000 eq 4, boron only, drawn only over its 850 to
+1000 °C range). Phosphorus and antimony sit at 1: the sets agree to 0.3 %. Computed by `diffusivity.py`.
+[PDF](docs/figures/fig09_diffusivity_sets.pdf)
 
 ![Predeposition and drive-in](docs/figures/fig10_predep_drivein.png)
 
@@ -303,7 +305,7 @@ oxidation, as a number.
 
 **Figure 13.** The TED closed forms of ICF section 8.9 with set `icf` (default, C-29). (a) The supersaturation of
 eq 8.43, with the model values printed by Stolk et al. (about 4000 at 800 °C and 400 at 1000 °C, open circles) and
-their experimental range at 1000 °C (bar). These printed numbers come from
+their experimental range at 1000 °C (vertical range marker). These printed numbers come from
 `scripts/data/stolk1997_supersaturation.csv`; the set `stolk1997_E311` is refused, so it has no curve. (b) The
 transient of eq 8.47 lasts 180 s at 800 °C and 0.417 s at 1000 °C for phosphorus at 100 keV, 5e13 cm⁻². Computed by
 `ted.py`. [PDF](docs/figures/fig13_ted_closed_forms.pdf)

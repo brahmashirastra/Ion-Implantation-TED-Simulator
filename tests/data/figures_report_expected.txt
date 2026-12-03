@@ -8,6 +8,10 @@ axes 0: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' 
   line 'As, $R_p = 69$ nm' n=4001 x[0, 1000] y[0, 1.52851e+20] sum_y=3.98419e+22
   line 'P, $R_p = 127$ nm' n=4001 x[0, 1000] y[0, 8.65385e+19] sum_y=3.98835e+22
   line 'B, $R_p = 296$ nm' n=4001 x[0, 1000] y[0, 4.6551e+19] sum_y=3.9989e+22
+  label: Sb
+  label: As
+  label: P
+  label: B
 == fig02_pearson_plane.png
 caption: (a) Pearson type selected by skewness and kurtosis, with the Type II and Type V regions and the four Ashworth anchors; (b) Types II and V built at Rp 800 nm against the Gaussian of the same Rp and dRp: pearson_ii with gamma 0, beta 2.5; pearson_v with gamma 0.5, beta on the Type V curve.
 source: Ashworth, Oven and Mundin 1990 (criteria, eqs 10, 13, 16; anchor moments from its figure captions). Type II and V moments: own-construction vectors (D-8). Computed by profiles.py, range_tables.py.
@@ -27,10 +31,10 @@ axes 0: title='' xlabel='Skewness $\\gamma$' ylabel='Kurtosis $\\beta$' xscale=l
   line 'Ashworth anchors (printed moments)' n=0 (no finite points)
   quadmesh n=337161 sum=569986
   collections: QuadMesh x1
-  label: As 100 keV 0°
-  label: As 100 keV 45°
-  label: B 40 keV 0°
-  label: B 40 keV 45°
+  label: As 0°
+  label: As 45°
+  label: B 0°
+  label: B 45°
   label: I
   label: VI
   label: IV
@@ -48,36 +52,26 @@ axes 1: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' 
   line 'pearson_v' n=4001 x[550, 1100] y[0, 8.27009e+18] sum_y=7.27273e+21
   label: (b)
 == fig03_pearson_anchors.png
-caption: Each Ashworth anchor built through the Pearson type its moments select, against the Gaussian; (a) arsenic 100 keV, 45 deg tilt: gamma +0.265, beta 3.225; (b) arsenic 100 keV, 0 deg tilt: gamma +0.432, beta 3.231; (c) boron 40 keV, 45 deg tilt: gamma -0.852, beta 4.560; (d) boron 40 keV, 0 deg tilt: gamma -0.686, beta 3.887.
+caption: Each Ashworth anchor built through the Pearson type its moments select (solid), against the Gaussian of the same range and straggle (dashed), at tilts of 45 deg (blue) and 0 deg (vermillion): (a) As at 100 keV, (b) B at 40 keV; arsenic 100 keV, 45 deg tilt: gamma +0.265, beta 3.225; arsenic 100 keV, 0 deg tilt: gamma +0.432, beta 3.231; boron 40 keV, 45 deg tilt: gamma -0.852, beta 4.560; boron 40 keV, 0 deg tilt: gamma -0.686, beta 3.887.
 source: Ashworth, Oven and Mundin 1990 (four moments per anchor, figure captions). Dose 1e15 cm^-2. Computed by profiles.py, range_tables.py.
 axes 0: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
   xlim: 0 200
-  ylim: 1e+15 3e+20
-  line 'pearson_iv' n=4001 x[0, 200] y[1.49705e+15, 1.66497e+20] sum_y=2.00015e+23
-  line 'Gaussian' n=4001 x[0, 200] y[1.01305e+12, 1.58625e+20] sum_y=1.92973e+23
+  ylim: 1e+15 3e+21
+  line 'pearson_iv, 45°' n=4001 x[0, 200] y[1.49705e+15, 1.66497e+20] sum_y=2.00015e+23
+  line 'Gaussian, 45°' n=4001 x[0, 200] y[1.01305e+12, 1.58625e+20] sum_y=1.92973e+23
+  line 'pearson_i, 0°' n=4001 x[0, 200] y[2.74748e+16, 1.58051e+20] sum_y=2e+23
+  line 'Gaussian, 0°' n=4001 x[0, 200] y[3.71886e+14, 1.55715e+20] sum_y=1.99345e+23
   label: (a)
-  label: As, 100 keV, 45°
+  label: As, 100 keV
 axes 1: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
-  xlim: 0 200
-  ylim: 1e+15 3e+20
-  line 'pearson_i' n=4001 x[0, 200] y[2.74748e+16, 1.58051e+20] sum_y=2e+23
-  line 'Gaussian' n=4001 x[0, 200] y[3.71886e+14, 1.55715e+20] sum_y=1.99345e+23
+  xlim: 0 400
+  ylim: 1e+15 3e+21
+  line 'pearson_iv, 45°' n=4001 x[0, 400] y[0, 8.06087e+19] sum_y=1.00012e+23
+  line 'Gaussian, 45°' n=4001 x[0, 400] y[6.06633e+13, 6.53896e+19] sum_y=9.00839e+22
+  line 'pearson_vi, 0°' n=4001 x[0, 400] y[0, 9.25486e+19] sum_y=1.00002e+23
+  line 'Gaussian, 0°' n=4001 x[0, 400] y[2.89286e+12, 8.58494e+19] sum_y=9.96953e+22
   label: (b)
-  label: As, 100 keV, 0°
-axes 2: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
-  xlim: 0 400
-  ylim: 1e+15 3e+20
-  line 'pearson_iv' n=4001 x[0, 400] y[0, 8.06087e+19] sum_y=1.00012e+23
-  line 'Gaussian' n=4001 x[0, 400] y[6.06633e+13, 6.53896e+19] sum_y=9.00839e+22
-  label: (c)
-  label: B, 40 keV, 45°
-axes 3: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
-  xlim: 0 400
-  ylim: 1e+15 3e+20
-  line 'pearson_vi' n=4001 x[0, 400] y[0, 9.25486e+19] sum_y=1.00002e+23
-  line 'Gaussian' n=4001 x[0, 400] y[2.89286e+12, 8.58494e+19] sum_y=9.96953e+22
-  label: (d)
-  label: B, 40 keV, 0°
+  label: B, 40 keV
 == fig04_three_moment_paths.png
 caption: Boron from three Gibbons moments. (a) 40 keV, gamma -0.617: both constructions apply. (b) Past the joined limit only the Edgeworth form remains; not drawn: 200 keV (gamma -1.56) refused, |gamma| > 1.20.
 source: Gibbons, Johnson and Mylroie, Projected Range Statistics (moments; section 4.3 constructions, eqs 4.7-4.11). Computed by profiles.py, range_tables.py.
@@ -91,34 +85,39 @@ axes 0: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' 
 axes 1: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
   xlim: 0 750
   ylim: 1e+16 3e+20
-  line 'Edgeworth, 90 keV, $\\gamma = -1.05$' n=4001 x[0, 750] y[0, 6.63754e+19] sum_y=5.33337e+22
-  line 'Edgeworth, 100 keV, $\\gamma = -1.11$' n=4001 x[0, 750] y[0, 6.3756e+19] sum_y=5.33336e+22
+  line '90 keV, $\\gamma = -1.05$' n=4001 x[0, 750] y[0, 6.63754e+19] sum_y=5.33337e+22
+  line '100 keV, $\\gamma = -1.11$' n=4001 x[0, 750] y[0, 6.3756e+19] sum_y=5.33336e+22
   label: (b)
 == fig05_trim_measurements.png
-caption: Local TRIM runs. (a) Table 8.1 run below its 10 keV floor, as a ratio to TRIM; (b) the one estimated moment, the kurtosis, against measurement; the percentages are how far eq 11 reads above each measured value.
+caption: Local TRIM runs. (a) Table 8.1 range run below its 10 keV floor, as a ratio to TRIM; (b) the same for the straggle; (c) the one estimated moment, the kurtosis, against measurement; the percentages are how far eq 11 reads above each measured value.
 source: local SRIM-2008 TRIM runs (conditions in range_tables.py); ICF Table 8.1 (log-log fit to its four lowest entries); Gibbons eq via Ryssel eq 11. Computed by range_tables.py, profiles.py.
-axes 0: title='' xlabel='Energy $E$ (keV)' ylabel='Table 8.1 extrapolated / TRIM' xscale=log yscale=linear
+axes 0: title='' xlabel='Energy $E$ (keV)' ylabel='Extrapolated / TRIM range' xscale=log yscale=linear
   xlim: 0.4 12
   ylim: 0.25 2.4
   line 'B range' n=5 x[0.5, 10] y[1.08296, 1.20219] sum_y=5.78226
-  line 'B straggle' n=5 x[0.5, 10] y[1.3154, 1.95211] sum_y=8.311
   line 'P range' n=4 x[1, 10] y[0.888167, 1.11466] sum_y=4.08272
-  line 'P straggle' n=4 x[1, 10] y[0.430439, 0.779516] sum_y=2.42324
   line 'As range' n=4 x[1, 10] y[0.298978, 0.659789] sum_y=1.88353
-  line 'As straggle' n=4 x[1, 10] y[0.642601, 0.958913] sum_y=3.18145
   line n=2 x[0, 1] y[1, 1] sum_y=2
   label: (a)
-axes 1: title='' xlabel='Skewness $\\gamma$' ylabel='Kurtosis $\\beta$' xscale=linear yscale=linear
-  xlim: -1 1
+axes 1: title='' xlabel='Energy $E$ (keV)' ylabel='Extrapolated / TRIM straggle' xscale=log yscale=linear
+  xlim: 0.4 12
+  ylim: 0.25 2.4
+  line 'B straggle' n=5 x[0.5, 10] y[1.3154, 1.95211] sum_y=8.311
+  line 'P straggle' n=4 x[1, 10] y[0.430439, 0.779516] sum_y=2.42324
+  line 'As straggle' n=4 x[1, 10] y[0.642601, 0.958913] sum_y=3.18145
+  line n=2 x[0, 1] y[1, 1] sum_y=2
+  label: (b)
+axes 2: title='' xlabel='Skewness $\\gamma$' ylabel='Kurtosis $\\beta$' xscale=linear yscale=linear
+  xlim: -1 1.3
   ylim: 2.4 4.6
-  line 'Gibbons kurtosis, Ryssel eq 11' n=400 x[-1, 1] y[2.80002, 5.2] sum_y=1441.6
+  line 'Gibbons, eq 11' n=400 x[-1, 1] y[2.80002, 5.2] sum_y=1441.6
   line 'Type IV floor' n=400 x[-1, 1] y[3.00001, 4.97039] sum_y=1458.92
   line n=1 x[0.5576, 0.5576] y[3.3548, 3.3548] sum_y=3.3548
   line n=1 x[-0.353, -0.353] y[2.8772, 2.8772] sum_y=2.8772
-  line 'TRIM measured kurtosis' n=0 (no finite points)
-  label: As 2 keV: +5.7%
-  label: B 40 keV: +7.7%
-  label: (b)
+  line 'TRIM runs' n=0 (no finite points)
+  label: As 2 keV +5.7%
+  label: B 40 keV +7.7%
+  label: (c)
 == fig06_masking.png
 caption: Masking an implant. (a) As through a gate mask sized by eq 8.16 (x_m = R_p + 4.66 dR_p = 107 nm, 2e15 cm^-2 on a 1e16 cm^-3 channel); dose past the mask from eq 8.19: 3.1e9 cm^-2 at 50 keV, 2.1e13 cm^-2 at 80 keV. (b) P 50 keV at an opaque edge (x < 0 masked), contours of C/C_peak, sigma_x 21.5 nm.
 source: ICF eqs 8.15-8.21 and Table 8.1; lateral straggle gibbons1975 (dR_perp / sqrt 2, D-5), Furukawa 1972 erfc model. Computed by masking.py, lateral.py, range_tables.py.
@@ -132,11 +131,12 @@ axes 0: title='' xlabel='Depth below the mask surface $x$ (nm)' ylabel='Concentr
   label: (a)
 axes 1: title='' xlabel='Lateral position $x$ (nm)' ylabel='Depth $y$ (nm)' xscale=linear yscale=linear
   line n=2 x[0, 1] y[71.7, 71.7] sum_y=143.4
-  collections: QuadContourSet x1
+  collections: QuadContourSet x2
   label: 0.001
   label: 0.01
   label: 0.1
   label: 0.5
+  label: 0.9
   label: mask
   label: (b)
 == fig07_lateral_sources.png
@@ -157,7 +157,7 @@ axes 1: title='' xlabel='Normalized depth $z/R_p$' ylabel='Lateral straggle $\\s
   line 'furukawa1972' n=2 x[0.1, 3] y[21.2, 21.2] sum_y=42.4
   label: (b)
 == fig08_damage.png
-caption: Implant damage. (a) Amorphization threshold at 100 keV against the 5e13 cm^-2 of the section 8.9 example; (b) stopping time, eq 8.33, against the later timescales.
+caption: Implant damage. (a) Amorphization threshold at 100 keV against the 5e13 cm^-2 of the section 8.9 example; (b) timeline of the stages: stopping time, eq 8.33, at 10, 100 and 200 keV, then cascade recombination and the anneal.
 source: ICF eqs 8.33-8.34, section 8.8 timescales; nuclear stopping from the Gibbons sheets at 100 keV (boron 1/25 of phosphorus, order stated); ranges ICF Table 8.1. Computed by damage.py.
 axes 0: title='' xlabel='' ylabel='Dose $Q$ (cm$^{-2}$)' xscale=linear yscale=log
   ylim: 8e+12 2e+16
@@ -168,61 +168,54 @@ axes 0: title='' xlabel='' ylabel='Dose $Q$ (cm$^{-2}$)' xscale=linear yscale=lo
   label: (a)
 axes 1: title='' xlabel='Time $t$ (s)' ylabel='' xscale=log yscale=linear
   xlim: 1e-14 10000
-  ylim: -0.8 9.4
-  line 'boron' n=1 x[1.12977e-13, 1.12977e-13] y[0, 0] sum_y=0
-  line n=1 x[2.23573e-13, 2.23573e-13] y[1, 1] sum_y=1
-  line n=1 x[2.71851e-13, 2.71851e-13] y[2, 2] sum_y=2
-  line 'phosphorus' n=1 x[7.97271e-14, 7.97271e-14] y[3, 3] sum_y=3
-  line n=1 x[1.609e-13, 1.609e-13] y[4, 4] sum_y=4
-  line n=1 x[2.05151e-13, 2.05151e-13] y[5, 5] sum_y=5
-  line 'arsenic' n=1 x[5.23406e-14, 5.23406e-14] y[6, 6] sum_y=6
-  line n=1 x[1.36353e-13, 1.36353e-13] y[7, 7] sum_y=7
-  line n=1 x[1.85309e-13, 1.85309e-13] y[8, 8] sum_y=8
-  line n=2 x[1e-11, 1e-11] y[0, 1] sum_y=1
-  label: anneal
-  label: cascade recombination
+  ylim: -0.7 2.7
+  line 'boron' n=1 x[1.12977e-13, 1.12977e-13] y[2.25, 2.25] sum_y=2.25
+  line n=1 x[2.23573e-13, 2.23573e-13] y[2.25, 2.25] sum_y=2.25
+  line n=1 x[2.71851e-13, 2.71851e-13] y[2.25, 2.25] sum_y=2.25
+  line 'phosphorus' n=1 x[7.97271e-14, 7.97271e-14] y[2, 2] sum_y=2
+  line n=1 x[1.609e-13, 1.609e-13] y[2, 2] sum_y=2
+  line n=1 x[2.05151e-13, 2.05151e-13] y[2, 2] sum_y=2
+  line 'arsenic' n=1 x[5.23406e-14, 5.23406e-14] y[1.75, 1.75] sum_y=1.75
+  line n=1 x[1.36353e-13, 1.36353e-13] y[1.75, 1.75] sum_y=1.75
+  line n=1 x[1.85309e-13, 1.85309e-13] y[1.75, 1.75] sum_y=1.75
+  line n=2 x[1, 1000] y[0, 0] sum_y=0
+  line n=1 x[1e-11, 1e-11] y[1, 1] sum_y=1
+  label: 0.052 to 0.27 ps
+  label: about $10^{-11}$ s
+  label: 1 to $10^3$ s
   label: (b)
 == fig09_diffusivity_sets.png
-caption: Intrinsic diffusivity of (a) boron, (b) phosphorus, (c) arsenic and (d) antimony from the four named sets, never mixed; haddara2000 only over its own range.
+caption: Intrinsic diffusivity from the four named sets, never mixed (sets differ by dopant). (a) The default set icf for boron, phosphorus, arsenic and antimony; (b) each other set divided by icf, per dopant (colours of panel a): fair1981 and fahey1989_suprem for B, As, Sb and P, haddara2000 for boron over its own range only. Phosphorus and antimony sit at 1 (the sets agree to 0.3 %).
 source: icf = ICF Table 7.3 (default); fair1981 = Fair 1981 Tables 7.2-7.3; fahey1989_suprem = Fahey et al. 1989 Table IV; haddara2000 = Haddara et al. 2000 eq 4 (boron). Eq 7.45, constants mode exact. Computed by diffusivity.py.
-axes 0: title='' xlabel='' ylabel='Diffusivity $D$ (cm$^2$/s)' xscale=linear yscale=log
+axes 0: title='' xlabel='Temperature $T$ (°C)' ylabel='Diffusivity $D$ (cm$^2$/s)' xscale=linear yscale=log
   xlim: 800 1200
   ylim: 1e-19 1e-11
-  line 'icf' n=161 x[800, 1200] y[3.65707e-17, 1.06215e-12] sum_y=2.17462e-11
-  line 'fair1981' n=161 x[800, 1200] y[4.49202e-17, 1.16008e-12] sum_y=2.40016e-11
-  line 'fahey1989_suprem' n=161 x[800, 1200] y[5.478e-17, 1.1862e-12] sum_y=2.49368e-11
-  line 'haddara2000 (850-1000 °C only)' n=61 x[850, 1000] y[1.17231e-16, 1.12605e-14] sum_y=1.63186e-13
+  line 'boron' n=161 x[800, 1200] y[3.65707e-17, 1.06215e-12] sum_y=2.17462e-11
+  line 'phosphorus' n=161 x[800, 1200] y[2.58182e-17, 1.30092e-12] sum_y=2.52816e-11
+  line 'arsenic' n=161 x[800, 1200] y[1.77413e-18, 2.15459e-13] sum_y=3.8358e-12
+  line 'antimony' n=161 x[800, 1200] y[2.58174e-18, 2.34946e-13] sum_y=4.31363e-12
   label: (a)
-  label: boron
-axes 1: title='' xlabel='' ylabel='Diffusivity $D$ (cm$^2$/s)' xscale=linear yscale=log
+  label: set icf
+axes 1: title='' xlabel='Temperature $T$ (°C)' ylabel='$D$ of the set / $D$ of icf' xscale=linear yscale=log
   xlim: 800 1200
-  ylim: 1e-19 1e-11
-  line 'icf' n=161 x[800, 1200] y[2.58182e-17, 1.30092e-12] sum_y=2.52816e-11
-  line 'fair1981' n=161 x[800, 1200] y[2.58182e-17, 1.30092e-12] sum_y=2.52816e-11
-  line 'fahey1989_suprem' n=161 x[800, 1200] y[2.57534e-17, 1.29791e-12] sum_y=2.52224e-11
+  ylim: 0.45 4
+  line 'boron, fair1981' n=161 x[800, 1200] y[1.0922, 1.22831] sum_y=185.444
+  line 'boron, fahey1989_suprem' n=161 x[800, 1200] y[1.11679, 1.49792] sum_y=205.805
+  line 'boron, haddara2000 (850-1000 °C only)' n=61 x[850, 1000] y[0.594538, 0.806022] sum_y=42.6608
+  line 'phosphorus, fair1981' n=161 x[800, 1200] y[1, 1] sum_y=161
+  line 'phosphorus, fahey1989_suprem' n=161 x[800, 1200] y[0.997489, 0.997685] sum_y=160.61
+  line 'arsenic, fair1981' n=161 x[800, 1200] y[1.29892, 3.2492] sum_y=326.666
+  line 'arsenic, fahey1989_suprem' n=161 x[800, 1200] y[1.12015, 1.36796] sum_y=212.036
+  line 'antimony, fair1981' n=161 x[800, 1200] y[1, 1] sum_y=161
+  line 'antimony, fahey1989_suprem' n=161 x[800, 1200] y[1, 1] sum_y=161
+  line n=2 x[0, 1] y[1, 1] sum_y=2
+  label: P and Sb: all sets agree
   label: (b)
-  label: phosphorus
-axes 2: title='' xlabel='Temperature $T$ (°C)' ylabel='Diffusivity $D$ (cm$^2$/s)' xscale=linear yscale=log
-  xlim: 800 1200
-  ylim: 1e-19 1e-11
-  line 'icf' n=161 x[800, 1200] y[1.77413e-18, 2.15459e-13] sum_y=3.8358e-12
-  line 'fair1981' n=161 x[800, 1200] y[5.76449e-18, 2.79864e-13] sum_y=5.33794e-12
-  line 'fahey1989_suprem' n=161 x[800, 1200] y[1.98729e-18, 2.90169e-13] sum_y=5.19802e-12
-  label: (c)
-  label: arsenic
-axes 3: title='' xlabel='Temperature $T$ (°C)' ylabel='Diffusivity $D$ (cm$^2$/s)' xscale=linear yscale=log
-  xlim: 800 1200
-  ylim: 1e-19 1e-11
-  line 'icf' n=161 x[800, 1200] y[2.58174e-18, 2.34946e-13] sum_y=4.31363e-12
-  line 'fair1981' n=161 x[800, 1200] y[2.58174e-18, 2.34946e-13] sum_y=4.31363e-12
-  line 'fahey1989_suprem' n=161 x[800, 1200] y[2.58174e-18, 2.34946e-13] sum_y=4.31363e-12
-  label: (d)
-  label: antimony
 == fig10_predep_drivein.png
 caption: Predeposition and drive-in of a CMOS well. (a) Predeposition, 950 C for 5.5 s (eq 7.26), Dt 2.3e-14 cm^2; the well dose of 4.31e13 cm^-2 needs Dt 2.3e-14 cm^2. (b) Drive-in, 6.8 h at 1100 C (eq 7.27), Dt 3.7e-9 cm^2, into a 1e15 cm^-3 substrate.
 source: ICF well-design worked example, eqs 7.26-7.27. Computed by predep.py.
 axes 0: title='' xlabel='Depth $x$ (nm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
-  xlim: 0 20
+  xlim: 0 10
   ylim: 1e+16 5e+20
   line 'erfc predeposition, $C_s = 2.5\\times 10^{20}$ cm$^{-3}$' n=801 x[0, 20] y[0, 2.5e+20] sum_y=1.72751e+22
   label: (a)
@@ -285,7 +278,7 @@ axes 0: title='' xlabel='Temperature $T$ (°C)' ylabel='Supersaturation $C_I/C_I
   line n=1 x[1000, 1000] y[400, 400] sum_y=400
   line n=2 x[1000, 1000] y[20, 200] sum_y=220
   line 'Stolk et al. 1997, model (printed)' n=0 (no finite points)
-  line 'Stolk et al. 1997, experiments' n=0 (no finite points)
+  line 'Stolk et al. 1997, experimental range' n=0 (no finite points)
   label: (a)
 axes 1: title='' xlabel='Temperature $T$ (°C)' ylabel='Transient duration $\\tau$ (s)' xscale=linear yscale=log
   xlim: 650 1050
@@ -333,6 +326,8 @@ axes 0: title='' xlabel='Doping $N$ (cm$^{-3}$)' ylabel='Mobility µ (cm$^2$ V$^
   line 'masetti1983, phosphorus row' n=400 x[1e+14, 1e+20] y[73.2273, 1403.57] sum_y=293235
   line 'masetti1983, arsenic row' n=400 x[1e+14, 1e+20] y[60.8673, 1404.39] sum_y=292528
   line 'masetti1983, boron row' n=400 x[1e+14, 1e+20] y[49.8625, 468.666] sum_y=113166
+  label: electrons (P, As)
+  label: holes (B)
   label: (a)
 axes 1: title='' xlabel='Depth $x$ (µm)' ylabel='Concentration $C$ (cm$^{-3}$)' xscale=linear yscale=log
   xlim: 0 6
