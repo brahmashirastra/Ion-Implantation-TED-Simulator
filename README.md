@@ -364,7 +364,6 @@ scripts/legacy/              the 13 standalone module scripts
 docs/                        models.md, parameter_sets.md, figures/ (PNG and GIF; PDFs in figures/pdf/)
 tests/                       pytest suite; tests/data/ holds the expected figure report
 specs/                       one spec per milestone (I1-I9)
-.agent/                      notes and tools for coding agents
 PROVENANCE.md, DECISIONS.md, CHANGELOG.md, CITATION.cff, LICENSE
 ```
 

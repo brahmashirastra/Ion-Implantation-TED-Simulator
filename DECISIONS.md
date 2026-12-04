@@ -267,3 +267,10 @@ Options: (1) leave the layout and wording; (2) move the PDF copies of the figure
 Chosen: (2). `paperstyle.save` writes the PNG to the output folder and the PDF to its `pdf/` subfolder (the file stays identical in both process repos). Specs, `DECISIONS.md` and `PROVENANCE.md` stay at the top level, where the suite's tooling reads them. Twin entry: D-24 in the oxidation repo.
 Consequence: README PDF links point to `docs/figures/pdf/`; the figure tests look there; the notebook intro no longer mentions Binder. The V5 report is unchanged.
 Register: none.
+
+## D-35 implant: agent notes removed from the public repository
+Context: the maintainer asked to remove `CLAUDE.md` and `.agent/` (2026-12-04).
+Options: (1) keep them; (2) remove both.
+Chosen: (2), the maintainer's choice. The working rules for coding agents stay with the suite's plan, outside this repository. Twin entry: D-25 in the oxidation repo.
+Consequence: README layout and the ruff exclude no longer list `.agent/`; specs that cited `CLAUDE.md` now cite the README or Vol I ch01. Earlier DECISIONS and CHANGELOG entries that name those files are left as written.
+Register: none.
