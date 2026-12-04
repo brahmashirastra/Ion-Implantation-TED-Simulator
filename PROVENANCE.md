@@ -530,6 +530,18 @@ depths. The implant panels show no channeling tails, since neither a
 Gaussian nor a Pearson can produce one; the book's corresponding
 plots are Monte Carlo simulations into crystalline silicon.
 
+## Machine-checked records (R1)
+
+Every number above also has a record in `src/implant_diffusion/data/provenance.yaml` (source, page, table cell,
+printed text and units, who read it on which page image, and the uncertainty the source states). Run
+`python scripts/check_provenance.py --list` for the current pass and fail list; spec `specs/R1_rigor_layer.md`,
+decision D-35. Where this file and a record disagree, the checker's failure list names the site. Pages read on the
+image in the R1 pass (2026-12-04): plummer2023icf PDF p.321 (Table 7.2), p.333 (Table 7.3 and its example),
+p.343 (Table 7.4) and p.406 (eq 8.43 values). Not recorded, so listed as untraced: `SRIM_SR_NM` and `TRIM_RUNS`
+(local SRIM and TRIM runs, no printed page) and `damage.py` `U_KG` (CODATA 2018 digits; the registry card is
+CODATA 2022). The ion masses in `damage.py` are modern atomic weights, not the Gibbons sheet headers the comment
+names (A2 audit); the record shows the difference.
+
 ## Table numbering in the source
 
 The prepublication text cross-references its own diffusivity tables

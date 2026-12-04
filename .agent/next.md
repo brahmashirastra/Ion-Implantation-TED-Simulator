@@ -1,7 +1,7 @@
-# Next (checkpoint, 2026-12-02)
-Done: I1 to I9, all milestones. Layout (D-27): legacy scripts in scripts/legacy/, figures in docs/figures/, pyproject the only dependency list. Figures (D-28): 16 figures in README order, journal style (paperstyle.py, D-30) shared with the oxidation repo, PDF and PNG, 3 committed GIFs (scripts/make_demos.py), the Vol I tab:imp:figs plan done. README skeleton, interactive.py, two notebooks, Colab/Binder, docs/models.md, docs/parameter_sets.md, example recipes as package data (D-29).
-Next step: confirm in CI that the HDF5 tests (h5py from the dev extra), the V5 report diff and the notebook tests pass on 3.10 to 3.13; after merge to main, open the Colab and Binder links once; then set specs/I9_export.md to verified.
-Open these: DECISIONS.md D-27 to D-29, scripts/make_figures.py, src/implant_diffusion/interactive.py, tests/test_figures.py, tests/test_notebooks.py.
-Waiting on the maintainer: T-I3-3; T-I9-1 (V_bi and remap asserted in the device repo); register proposals in D-13, D-16, D-21, D-22, D-25 (2D axis naming, ch01 relative_error shape, constants keys), D-26 (docs items 2 and 9 premises).
-Still open: PROVENANCE full row format (item 5); schemas/ (item 7, needs the recipe loader, D-22); release tag (not made).
-Don't redo: legacy output byte-identical through D-27 (cmp before/after the move); PNG pixels are not a V5 target; the HDF5 path was never run with real h5py locally; the README quick start was run from an installed wheel except export_structure (no h5py here).
+# Next (checkpoint, 2026-12-04)
+Done: I1 to I9; R1 rigor layer (D-35, specs/R1_rigor_layer.md draft): data/provenance.yaml (293 records, 1095 numbers, 55 pass), checker + ratchet (700 named failures), typed.py (pint), tests/derivations/ (SymPy), uncertainty.py.
+Next step: CI run of the R1 tests on 3.10 to 3.13; then read uncertainty and pages for second-hand records, removing ratchet lines as they pass.
+Open these: DECISIONS.md D-35, specs/R1_rigor_layer.md, src/implant_diffusion/data/provenance.yaml, tests/data/provenance_known_failures.txt.
+Waiting on the maintainer: register decisions on the proposed C-49 (OED f_I and quoted S), C-50 (18 Gibbons cells), C-51 (0.44), C-53 (ion masses); earlier items in D-13 to D-26; T-I3-3; T-I9-1.
+Still open: PROVENANCE full row format; schemas/ (needs the recipe loader, D-22); SRIM/TRIM tables and U_KG untraced.
+Don't redo: units.py and provenance.py are byte-identical with the oxidation repo; record sources come from tcad-plan tools/provenance_sync.py; legacy output and the V5 report were unchanged by R1.
