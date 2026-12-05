@@ -14,7 +14,7 @@ None new. Every equation stays as ledgered in `PROVENANCE.md` "Ledger by module"
 - Units zone: unchanged from v1 (depth um on grids, time s, concentration cm^-3, diffusivity cm^2/s; factor 1e-4 to cm at integrals) (Vol I ch01 tab:suite:units).
 - Constants: the port runs every printed-value test in the `book_examples` constants mode (Vol I ch03 sec:imp:tests); the mode switch itself is I2.
 - Errors: none new. Existing refusals (extrapolation outside tables, deep boron |gamma|>1.2, dopant without Table 7.4 entry) must still raise.
-- No import of another suite repo (Vol I ch01; `CLAUDE.md`).
+- No import of another suite repo (Vol I ch01).
 
 ## Parameters
 | symbol | value | unit | source key + locator | status |

@@ -69,7 +69,7 @@ Write the suite structure file (schema 1.0; 2D masked output as 1.1) with its JS
 ## Acceptance (2026-12-02)
 Status set to accepted under the maintainer's delegation, 2026-12-02 (the maintainer delegated the open items; the delegate decided them as listed here). Basis: every benchmark row asserted in this repo has a source and a tolerance; the two rows that belong to the device repo say so. Stated tolerances win: net_doping consistency 1e-12 relative and the dose check on export 1e-3 relative are the Parameters rows and are used unchanged. Decision record: D-24.
 
-- C-22: hand-off by file only, no imports between repos. This is already the suite rule (CLAUDE.md, Vol I ch01 sec:suite:contract); settled for this spec.
+- C-22: hand-off by file only, no imports between repos. This is already the suite rule (Vol I ch01 sec:suite:contract); settled for this spec.
 - C-11 / C-31: no solubility or active-limit clip. `/fields/net_doping` carries the attribute `activation = "assumed_full"`; the sidecar repeats it on the net_doping field entry with the register item names (C-11, C-31). Concentrations above the Caughey-Thomas mobility validity (1e20 cm^-3, `electrical.CT_VALID_MAX_CM3`) are copied into the sidecar warnings.
 - C-13 / C-41: settled (D-5, D-19); a `placeholder` lateral source carries `status: placeholder` into the sidecar warnings.
 - T-I9-1: the V_bi 0.77384 V and remap-dose assertions belong to the device repo, outside this work. On the implant side the integration test writes the abrupt-junction file (N_A 1e16, N_D 1e17 cm^-3) and asserts what the writer owns: the file's doping values exactly and the dose at T6. The V_bi check stays a skipped test whose reason names T-I9-1 and the device repo. No tolerance is invented for it.
@@ -93,4 +93,4 @@ Status set to accepted under the maintainer's delegation, 2026-12-02 (the mainta
   8. Done. `figures.py` moved to `figures/`; every caption checked: fig02 named no module and now does (`test_every_caption_names_its_module`).
   9. Done. numpy 2.x note kept; scipy listed with both uses (runtime for `solvers/fvm.py` since I6, and the extrinsic reference erfc), so the checklist's "only if" no longer applies.
   10. Done. README Scope describes `thermal_history.json` (oxidation to implant) and `structure.h5` (implant to device) as the only coupling.
-- Not part of this milestone: the figure dispositions of Vol I ch03 tab:imp:figs (fig02 Types II/V regions, fig04 2D contour, fig06 four-set fan, fig08 Stolk comparison, fig12 Masetti curves, new Rannacher, masked-implant and lateral panels) and the three demos in `docs/`; listed in `.agent/next.md`.
+- Not part of this milestone: the figure dispositions of Vol I ch03 tab:imp:figs (fig02 Types II/V regions, fig04 2D contour, fig06 four-set fan, fig08 Stolk comparison, fig12 Masetti curves, new Rannacher, masked-implant and lateral panels) and the three demos in `docs/`; outside this spec.
