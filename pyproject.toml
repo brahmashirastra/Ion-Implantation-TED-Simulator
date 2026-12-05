@@ -19,15 +19,17 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 # The only dependency list (requirements.txt removed, D-27): every runtime import of src/implant_diffusion.
-dependencies = ["numpy>=2.0", "scipy"]
+# pyyaml and pint: provenance checker and unit-typed API (R1, D-35).
+dependencies = ["numpy>=2.0", "scipy", "pyyaml>=6.0", "pint>=0.23"]
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.6"]
 export = ["h5py>=3.8"]
 interactive = ["matplotlib>=3.6", "ipywidgets>=8"]
 all = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8"]
-# pyyaml: tests/test_recipe.py reads the example recipes; pillow comes with matplotlib (GIF demos).
-dev = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8", "pytest", "ruff", "pyyaml"]
+# pyyaml: tests/test_recipe.py reads the example recipes; pillow comes with matplotlib (GIF demos);
+# sympy: the R1 re-derivations in tests/derivations/ (D-35).
+dev = ["matplotlib>=3.6", "h5py>=3.8", "ipywidgets>=8", "pytest", "ruff", "pyyaml", "sympy>=1.12"]
 
 [project.urls]
 Homepage = "https://github.com/brahmashirastra/ion-implantation-ted-simulator"
@@ -36,7 +38,7 @@ Homepage = "https://github.com/brahmashirastra/ion-implantation-ted-simulator"
 where = ["src"]
 
 [tool.setuptools.package-data]
-implant_diffusion = ["data/examples/*.yaml"]
+implant_diffusion = ["data/*.yaml", "data/examples/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -56,3 +58,5 @@ select = ["E", "F", "W", "I"]
 "scripts/make_figures.py" = ["E402", "E501"]
 "src/implant_diffusion/extrinsic.py" = ["E501", "E731"]
 "src/implant_diffusion/masking.py" = ["E402", "E501", "F841"]
+# kept byte-identical with the oxidation repo (R1, D-35), whose src ignores E501
+"src/implant_diffusion/provenance.py" = ["E501"]

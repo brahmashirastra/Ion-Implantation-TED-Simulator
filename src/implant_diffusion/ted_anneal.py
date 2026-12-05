@@ -129,6 +129,10 @@ HOOK_KEYS = ("callable", "from_file", "label", "n_steps")
 HOOK_FILE_KEYS = ("label", "t_s", "x_um", "S")
 HOOK_N_STEPS_DEFAULT = 2000
 
+# The OED supersaturation quoted from the oxidation repo for self-test 15 (dry, 1000 C, 60 min, from that project's
+# oed.py; no import between suite repos). Disputed against the AM82 Table I measurement (provenance record).
+OED_S_QUOTED = 9.27
+
 
 def _check_s(s, where):
     if not np.all(np.isfinite(s)) or np.any(s <= 0.0):
@@ -720,7 +724,7 @@ def _selftest(check=lambda label: None):
     # The point of the comparison: antimony sits inside its window under an
     # oxidation and far outside it during a transient, so one equation slows
     # it in the first case and speeds it up in the second.
-    s_ox = 9.27          # dry, 1000 C, 60 min, from that project's oed.py
+    s_ox = OED_S_QUOTED  # dry, 1000 C, 60 min, from that project's oed.py
     s_ted = supersaturation(1000.0)
     e_ox = defect_enhanced_diffusivity("antimony", 1.0, s_ox, 1.0 / s_ox)
     e_ted = defect_enhanced_diffusivity("antimony", 1.0, s_ted, 1.0)

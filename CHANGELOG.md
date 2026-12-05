@@ -4,6 +4,9 @@ All notable changes to this project, in the [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+- Provenance records for every constant and a checker that rebuilds each chain from the printed text (`scripts/check_provenance.py`); unit-typed functions in `typed.py` (pint); SymPy re-derivations in `tests/derivations/`; source uncertainties carried into results (`uncertainty.py`). New dependencies pyyaml and pint; sympy in `dev`. D-35.
+
 ### Changed
 - PDF copies of the figures moved to `docs/figures/pdf/`; the unused `.binder/` setup removed; README, docstrings and comments trimmed to describe what each part does.
 
