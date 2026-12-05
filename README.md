@@ -364,7 +364,6 @@ scripts/legacy/              the 13 standalone module scripts
 docs/                        models.md, parameter_sets.md, figures/ (PNG and GIF; PDFs in figures/pdf/)
 tests/                       pytest suite; tests/data/ holds the expected figure report
 specs/                       one spec per milestone (I1-I9)
-.agent/                      notes and tools for coding agents
 PROVENANCE.md, DECISIONS.md, CHANGELOG.md, CITATION.cff, LICENSE
 ```
 
@@ -393,6 +392,30 @@ Each module still prints and asserts its own checks when run as a script: `pytho
 `python -m implant_diffusion.<name>`), for example `python scripts/legacy/diffusivity.py`. Constants have two modes:
 `exact`, the default, uses CODATA 2022.
 `book_examples` repeats the ICF worked-example arithmetic. Every run prints its mode (D-4, D-12).
+
+## Checked numbers, units and uncertainty
+
+Every constant the model uses has a record saying where it was printed: the paper or book, the page, the table cell,
+the text exactly as printed and its units. `python scripts/check_provenance.py --list` rebuilds each chain from that
+text to the value the code uses, converting units with pint, and lists every number that is untraced, mismatched,
+unverified or disputed. The test suite fails if a new problem appears. Today the list names 18 cells of the Gibbons
+range tables whose last digit differs from the printed sheet; their code values are kept until the open question is
+settled.
+
+The functions in `implant_diffusion.typed` take and return quantities with units, so `Q_(1273.15, "K")` and
+`Q_(1000, "degC")` give the same diffusivity, a dose in m^-2 equals the same dose in cm^-2, and a bare number or a
+length in place of a time is refused:
+
+```python
+from implant_diffusion.typed import diffusion_length, thermal_budget
+from implant_diffusion.units import Q_
+diffusion_length(thermal_budget("boron", Q_(1000, "degC"), Q_(1, "h")))     # 0.142 um
+```
+
+`implant_diffusion.uncertainty.intrinsic_diffusivity` carries the uncertainty each source prints into the result and
+names the inputs whose source prints none. The profile and diffusion equations and their limits are re-derived with
+SymPy in `tests/derivations/`, without importing the package, and compared with it in
+`tests/test_derivations_vs_code.py`.
 
 ## Provenance, decisions and the suite
 

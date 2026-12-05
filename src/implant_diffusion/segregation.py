@@ -63,6 +63,10 @@ SEGREGATION_M = {
     "phosphorus": 10.0,
 }
 
+# Silicon consumed per unit oxide grown, ICF chapter 6 (44 percent). The oxidation repo keeps its own copy
+# (no imports between suite repos); disputed against 1/2.2 = 0.4545 (provenance record, A2 audit).
+SI_CONSUMED_FRACTION = 0.44
+
 
 def interface_flux(c_si_surface, c_oxide, m, h_cm_s):
     """
@@ -211,7 +215,7 @@ def diffuse_with_segregation(x_um, c0_cm3, d_cm2s, time_s, species,
 def diffuse_with_moving_interface(x_um, c0_cm3, d_cm2s, time_s, species,
                                   h_cm_s, growth_rate_um_min,
                                   t_ox0_um=0.01, c_ox0_cm3=0.0, m=None,
-                                  si_consumed_fraction=0.44):
+                                  si_consumed_fraction=SI_CONSUMED_FRACTION):
     """
     Anneal a profile while the Si/SiO2 interface advances into the wafer.
 

@@ -43,4 +43,5 @@ def test_pyproject_extras():
     assert set(extras) == {"plot", "export", "interactive", "all", "dev"}
     for name in ("plot", "export", "interactive"):
         assert set(extras[name]) <= set(extras["all"]) <= set(extras["dev"])
-    assert {d.split(">")[0] for d in meta["dependencies"]} == {"numpy", "scipy"}
+    # pyyaml and pint joined with the R1 rigor layer (D-35): the provenance checker and the unit-typed API
+    assert {d.split(">")[0] for d in meta["dependencies"]} == {"numpy", "scipy", "pyyaml", "pint"}
